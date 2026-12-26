@@ -37,4 +37,4 @@ sef export-efw2 --data-dir ./my-firm --payer p1 --out ./w2-2026.efw2
 
 ## License
 
-MIT — Copyright (c) 2026 Tyler Tolbert / Infinite Systems LLC.
+MIT. Copyright (c) 2026 Tyler Tolbert / Infinite Systems LLC.
