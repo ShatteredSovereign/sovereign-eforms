@@ -84,9 +84,6 @@ export const SOFTWARE_ID_PATTERN = /^[A-Za-z0-9]{1,10}$/;
 /** Contact phone: 10-30 digits, optional commas per ContactPhoneNumberType. */
 export const PHONE_PATTERN = /^[0-9,]{10,30}$/;
 
-/** US ZIP: 5, 9, or 12 digits. */
-export const ZIP_PATTERN = /^[0-9]{5}(?:[0-9]{4}|[0-9]{7})?$/;
-
 /** Maximum IRIS submission record count (Pub 5718 §2.1). */
 export const MAX_SUBMISSION_RECORDS = 30_000;
 

@@ -112,9 +112,7 @@ describe('Suite 5.2 corporate exemption and exceptions', () => {
   it('preflight warns when an in-memory C-corp general NEC is exempt', () => {
     const store = createEmptyStore(2026);
     upsertPayer(store, { id: 'p1', legalName: 'Payer LLC', tin: '72-1234567', address: { street: '1 St', city: 'LC', state: 'LA', zip: '70601' }, irisTcc: 'A1B2C', phone: '3375550100' });
-    upsertRecipient(store, { id: 'r1', legalName: 'Corp Vendor Inc', tin: '72-7654321', tinType: 'EIN', address: { street: '2 St', city: 'LC', state: 'LA', zip: '70601' }, w9Status: 'verified' });
-    const rec = store.recipients[0];
-    if (rec !== undefined) store.recipients[0] = { ...rec, entityType: 'c-corp' };
+    upsertRecipient(store, { id: 'r1', legalName: 'Corp Vendor Inc', tin: '72-7654321', tinType: 'EIN', address: { street: '2 St', city: 'LC', state: 'LA', zip: '70601' }, w9Status: 'verified', entityType: 'c-corp' });
     recordForm(store, { id: 'f1', taxYear: 2026, payerId: 'p1', recipientId: 'r1', payload: { formType: '1099-NEC', nonemployeeCompCents: 500_000, federalTaxWithheldCents: 0 } });
     const rep = runPreflight(store, 2026, 'iris');
     assert.ok(rep.warnings.some((w) => w.code === 'CORP_1099_EXEMPT'));

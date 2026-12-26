@@ -34,6 +34,7 @@ export function exportIrisXml(store: EformsStore, taxYear: TaxYear, options: Iri
     forms: prepared.forms,
     payers: prepared.ctx.payers,
     cfsfStates: prepared.ctx.cfsfStates,
+    skippedNonReportableCount: prepared.skippedNonReportableCount,
   });
   return { xml, manifest: finished.manifest, form1096: finished.form1096 };
 }

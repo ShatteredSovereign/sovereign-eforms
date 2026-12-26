@@ -23,6 +23,7 @@ export interface IrisExportManifest {
   readonly uniqueTransmissionId: string;
   readonly payerCount: number;
   readonly formCount: number;
+  readonly skippedNonReportableCount: number;
   readonly cfsfStates: readonly string[];
   readonly sha256: string;
   readonly byteSize: number;
@@ -37,6 +38,7 @@ interface FinishInput {
   readonly forms: readonly FilingRecord[];
   readonly payers: ReadonlyMap<string, PayerRecord>;
   readonly cfsfStates: Set<string>;
+  readonly skippedNonReportableCount: number;
 }
 
 function usedPayers(forms: readonly FilingRecord[], payers: ReadonlyMap<string, PayerRecord>): PayerRecord[] {
@@ -54,6 +56,7 @@ function buildManifest(input: FinishInput, sha256: string, byteSize: number, pay
     uniqueTransmissionId: input.utid,
     payerCount,
     formCount: input.forms.length,
+    skippedNonReportableCount: input.skippedNonReportableCount,
     cfsfStates: [...input.cfsfStates].sort(),
     sha256,
     byteSize,

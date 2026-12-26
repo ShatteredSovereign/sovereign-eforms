@@ -18,6 +18,8 @@ export {
   assertSafeId,
   assertStateCode,
   assertTaxYear,
+  assertUsZipCode,
+  isUsCountryCode,
   stripBidiAndControl,
   TAX_YEAR_2025,
   TAX_YEAR_2026,

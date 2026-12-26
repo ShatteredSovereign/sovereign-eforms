@@ -27,7 +27,7 @@ import { evaluateNecReportability, getTaxYearRules, irisSchemaPinForYear } from 
 
 function seed() {
   const store = createEmptyStore(2026);
-  upsertPayer(store, { id: 'p1', legalName: 'Coverage LLC', tin: '72-1234567', address: { street: '100 Ryan St', city: 'Lake Charles', state: 'LA', zip: '70601' }, irisTcc: 'A1B2C', phone: '3375550100' });
+  upsertPayer(store, { id: 'p1', legalName: 'Coverage LLC', tin: '00-0123456', address: { street: '100 Ryan St', city: 'Lake Charles', state: 'LA', zip: '70601' }, irisTcc: 'A1B2C', phone: '3375550100' });
   upsertRecipient(store, { id: 'r1', legalName: 'Jane Contractor', tin: '123-45-6789', tinType: 'SSN', address: { street: '200 Oak Ave', city: 'Lake Charles', state: 'LA', zip: '70601' }, w9Status: 'verified' });
   return store;
 }
@@ -67,7 +67,7 @@ describe('IRIS helper and payload coverage', () => {
 
   it('exports EIN recipients, production TestCd, and Type 2 zeros for non-NEC forms', () => {
     const store = seed();
-    upsertRecipient(store, { id: 'r2', legalName: 'Acme Corp', tin: '72-1111111', tinType: 'EIN', address: { street: '9 Pine', city: 'Lake Charles', state: 'LA', zip: '706011234' }, w9Status: 'verified' });
+    upsertRecipient(store, { id: 'r2', legalName: 'Acme Corp', tin: '72-1111111', tinType: 'EIN', address: { street: '9 Pine', city: 'Lake Charles', state: 'LA', zip: '70601-1234' }, w9Status: 'verified' });
     recordForm(store, { id: 'f-misc', taxYear: 2026, payerId: 'p1', recipientId: 'r2', payload: { formType: '1099-MISC', rentsCents: 250_000, royaltiesCents: 0, otherIncomeCents: 0, medicalHealthCents: 0, grossAttorneyCents: 0, federalTaxWithheldCents: 0 } });
     const prod = exportIrisXml(store, 2026, { testCd: 'P', softwareId: 'SOVEFORMS' });
     assert.ok(prod.xml.includes('<TestCd>P</TestCd>'));

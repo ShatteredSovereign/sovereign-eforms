@@ -30,7 +30,7 @@ function buildFullStore() {
   upsertPayer(store, {
     id: 'p1',
     legalName: 'Infinite & Co <LLC>',
-    tin: '81-2345678',
+    tin: '00-0123456',
     address: { street: '100 Ryan St', city: 'Lake Charles', state: 'LA', zip: '70601' },
     irisTcc: 'A1B2C',
     phone: '337-555-0100',
@@ -45,7 +45,7 @@ function buildFullStore() {
     w9Status: 'verified',
   });
   recordForm(store, { id: 'f-nec', taxYear: 2026, payerId: 'p1', recipientId: 'r1', payload: { formType: '1099-NEC', nonemployeeCompCents: 350_000, federalTaxWithheldCents: 0, stateCode: 'LA', stateTaxWithheldCents: 0 } });
-  recordForm(store, { id: 'f-misc', taxYear: 2026, payerId: 'p1', recipientId: 'r1', payload: { formType: '1099-MISC', rentsCents: 100_000, royaltiesCents: 0, otherIncomeCents: 0, medicalHealthCents: 0, grossAttorneyCents: 0, federalTaxWithheldCents: 0 } });
+  recordForm(store, { id: 'f-misc', taxYear: 2026, payerId: 'p1', recipientId: 'r1', payload: { formType: '1099-MISC', rentsCents: 250_000, royaltiesCents: 0, otherIncomeCents: 0, medicalHealthCents: 0, grossAttorneyCents: 0, federalTaxWithheldCents: 0 } });
   recordForm(store, { id: 'f-int', taxYear: 2026, payerId: 'p1', recipientId: 'r1', payload: { formType: '1099-INT', interestIncomeCents: 5_000, earlyWithdrawalPenaltyCents: 0, federalTaxWithheldCents: 0, taxExemptInterestCents: 0 } });
   recordForm(store, { id: 'f-div', taxYear: 2026, payerId: 'p1', recipientId: 'r1', payload: { formType: '1099-DIV', ordinaryDividendsCents: 5_000, qualifiedDividendsCents: 2_500, totalCapitalGainCents: 0, federalTaxWithheldCents: 0 } });
   recordForm(store, { id: 'f-r', taxYear: 2026, payerId: 'p1', recipientId: 'r1', payload: { formType: '1099-R', grossDistributionCents: 100_000, taxableAmountCents: 100_000, federalTaxWithheldCents: 10_000, distributionCode: '7', iraSepSimple: false } });
@@ -96,7 +96,7 @@ describe('transmitters, importers, calibrated copies, Web UI & CLI', () => {
     assert.ok(run1.xml.includes('<Form1098Detail>'));
     assert.ok(run1.xml.includes('xmlns="urn:us:gov:treasury:irs:ir"'));
     assert.equal(run1.form1096.formCount, 7);
-    assert.ok(!JSON.stringify(run1.form1096).includes('812345678'));
+    assert.ok(!JSON.stringify(run1.form1096).includes('000123456'));
   });
 
   it('exports exact 512-byte SSA EFW2 records (RA, RE, RW, RS, RT, RF) balanced to W-3', () => {
@@ -235,7 +235,7 @@ describe('transmitters, importers, calibrated copies, Web UI & CLI', () => {
       assert.equal(await runCli(['import-csv', '--data-dir', dir, '--payer', 'p1', '--file', csvFile], (s) => out.push(s), (s) => err.push(s)), 0);
       assert.equal(await runCli(['preflight', '--data-dir', dir, '--channel', 'all'], (s) => out.push(s), (s) => err.push(s)), 0);
       const xmlOut = join(dir, 'out.xml');
-      assert.equal(await runCli(['export-iris', '--data-dir', dir, '--out', xmlOut], (s) => out.push(s), (s) => err.push(s)), 0);
+      assert.equal(await runCli(['export-iris', '--data-dir', dir, '--out', xmlOut, '--test', 'P'], (s) => out.push(s), (s) => err.push(s)), 0);
       assert.ok(readFileSync(xmlOut, 'utf8').includes('<IRTransmission'));
       const efwOut = join(dir, 'out.efw2');
       assert.equal(await runCli(['export-efw2', '--data-dir', dir, '--payer', 'p1', '--out', efwOut], (s) => out.push(s), (s) => err.push(s)), 0);

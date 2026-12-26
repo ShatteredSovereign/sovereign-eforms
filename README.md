@@ -45,7 +45,9 @@ sef export-efw2 --data-dir ./my-firm --payer p1 --out ./w2-2026.efw2
 - Local IRIS validation checks Pub 5718 structure, namespaces, TCC/UTID format, TIN digits, IRS decimal amounts, record-count tie-outs, and Original/Correction/Replacement reference IDs. It is **not** live IRS XSD validation or ATS certification. Official IRIS XSD packages are distributed only through IRS e-Services SOR and are not bundled here (**CPA REVIEW ITEM**).
 - Spec C S5-21 (`xmllint --schema` against the official IRS XSD package) remains deferred until the SOR package is available to this repository. Tests do run `xmllint` against a local structural XSD that encodes the published envelope and form-detail element names. Linux CI installs `libxml2-utils` so `xmllint` is present.
 - TY2026 IRIS schema fixes `VoidInd` to `0`; voids are filed as zero-amount corrections (**CPA REVIEW ITEM**).
-- Recipient `entityType` is honored by reportability/preflight when present on the in-memory record. This change does not modify `store.ts`, so `entityType` is not persisted yet.
+- Recipient `entityType` and 1099-NEC `paymentCategory` are persisted by `upsertRecipient` / `recordForm` and drive C/S-corp reportability on stored data.
+- IRIS XML export skips non-reportable 1099-NEC/MISC forms by default (`includeNonReportable: true` force-includes them) and reports the skipped count.
+- IRS SMF027: TestCd `T` requires a `000`-prefixed issuer TIN; use TestCd `P` for production.
 - Does not perform live IRS TIN Matching API calls (offline format + W-9 governance only).
 - Does not transmit state-only direct-upload formats outside CF/SF and EFW2 `RS` records.
 - Does not emit TY2026 OBBBA cash-tip / TTOC / overtime boxes (1099-NEC 1b-1d, 1099-MISC 13a-14).

@@ -67,7 +67,10 @@ describe('core primitives & security guards', () => {
     assert.equal(assertTaxYear(2026), 2026);
     assert.throws(() => assertTaxYear(2024), EformsError);
     assert.equal(assertStateCode('la'), 'LA');
+    assert.equal(assertStateCode('PR'), 'PR');
+    assert.equal(assertStateCode('ae'), 'AE');
     assert.throws(() => assertStateCode('Louisiana'), EformsError);
+    assert.throws(() => assertStateCode('XX'), EformsError);
     assert.equal(assertPositiveInt(5), 5);
     assert.throws(() => assertPositiveInt(0), EformsError);
   });

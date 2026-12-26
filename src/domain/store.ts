@@ -6,7 +6,6 @@ import {
   assertInsideRoot,
   assertNonEmptyText,
   assertSafeId,
-  assertStateCode,
   assertTaxYear,
   decryptVaultPayload,
   encryptVaultPayload,
@@ -22,14 +21,13 @@ import {
   type VaultKeyOptions,
 } from '../core/index.ts';
 import { appendAudit } from './audit.ts';
-import { maskTin, normalizeTinDigits, requiresBackupWithholding, validateTin } from './tin.ts';
+import { assertEntityType, assertPartyTin, assertTinMatchesEntity, sanitizePostalAddress } from './identity.ts';
+import { maskTin, requiresBackupWithholding, validateTin } from './tin.ts';
+import type { PayeeEntityType } from './reportability.ts';
 import type { EformsStore, PayerRecord, PostalAddress, RecipientRecord, TinType, W9Status } from './types.ts';
 
 const STORE_FILENAME = 'store.json';
 export const EFORMS_STORE_AAD = 'sovereign-eforms:eforms-store:v1';
-const MAX_STREET_LEN = 120;
-const MAX_CITY_LEN = 60;
-const MAX_ZIP_LEN = 12;
 const MAX_NAME_LEN = 120;
 const MAX_PHONE_LEN = 20;
 const MAX_TCC_LEN = 10;
@@ -141,15 +139,6 @@ export function redactStoreForDisplay(store: EformsStore): EformsStore {
   };
 }
 
-function sanitizeAddress(address: PostalAddress): PostalAddress {
-  return {
-    street: assertNonEmptyText(address.street, 'address.street', MAX_STREET_LEN),
-    city: assertNonEmptyText(address.city, 'address.city', MAX_CITY_LEN),
-    state: assertStateCode(address.state, 'address.state'),
-    zip: assertNonEmptyText(address.zip, 'address.zip', MAX_ZIP_LEN),
-  };
-}
-
 /** Input to create or update a payer. */
 export interface UpsertPayerInput {
   readonly id: string;
@@ -167,13 +156,13 @@ export interface UpsertPayerInput {
 export function upsertPayer(store: EformsStore, input: UpsertPayerInput): PayerRecord {
   const id = assertSafeId(input.id, 'payer.id');
   const legalName = assertNonEmptyText(input.legalName, 'payer.legalName', MAX_NAME_LEN);
-  const tinDigits = normalizeTinDigits(input.tin);
+  const tinDigits = assertPartyTin(input.tin, 'EIN');
   const rec: PayerRecord = {
     id,
     legalName,
     tin: tinDigits,
     tinType: 'EIN',
-    address: sanitizeAddress(input.address),
+    address: sanitizePostalAddress(input.address),
     ...(input.phone !== undefined ? { phone: assertNonEmptyText(input.phone, 'phone', MAX_PHONE_LEN) } : {}),
     ...(input.irisTcc !== undefined ? { irisTcc: assertNonEmptyText(input.irisTcc, 'irisTcc', MAX_TCC_LEN).toUpperCase() } : {}),
     ...(input.bsoUserId !== undefined ? { bsoUserId: assertNonEmptyText(input.bsoUserId, 'bsoUserId', MAX_BSO_LEN) } : {}),
@@ -196,23 +185,27 @@ export interface UpsertRecipientInput {
   readonly address: PostalAddress;
   readonly w9Status: W9Status;
   readonly accountNumber?: string;
+  readonly entityType?: PayeeEntityType;
 }
 
 /** Create or update a recipient record with automatic W-9 & IRC §3406 backup withholding flag. */
 export function upsertRecipient(store: EformsStore, input: UpsertRecipientInput): RecipientRecord {
   const id = assertSafeId(input.id, 'recipient.id');
   const legalName = assertNonEmptyText(input.legalName, 'recipient.legalName', MAX_NAME_LEN);
-  const tinDigits = normalizeTinDigits(input.tin);
+  const tinDigits = assertPartyTin(input.tin, input.tinType);
+  const entityType = assertEntityType(input.entityType);
+  assertTinMatchesEntity(input.tinType, entityType);
   const check = validateTin(tinDigits, input.tinType);
   const rec: RecipientRecord = {
     id,
     legalName,
     tin: tinDigits,
     tinType: input.tinType,
-    address: sanitizeAddress(input.address),
+    address: sanitizePostalAddress(input.address),
     w9Status: input.w9Status,
     backupWithholdingRequired: requiresBackupWithholding(input.w9Status, check.valid),
     ...(input.accountNumber !== undefined ? { accountNumber: assertNonEmptyText(input.accountNumber, 'accountNumber', MAX_ACCOUNT_LEN) } : {}),
+    ...(entityType !== undefined ? { entityType } : {}),
   };
   const idx = store.recipients.findIndex((r) => r.id === id);
   if (idx >= 0) store.recipients[idx] = rec;

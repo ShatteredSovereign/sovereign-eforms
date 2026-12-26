@@ -270,7 +270,7 @@ describe('vault-crypto AES-256-GCM authenticated encryption and eforms store at-
       upsertRecipient(legacy, {
         id: 'r1',
         legalName: 'Legacy Recipient',
-        tin: '666554444',
+        tin: '234567890',
         tinType: 'SSN',
         w9Status: 'verified',
         address: { street: '2 Oak', city: 'Lake Charles', state: 'LA', zip: '70601' },
@@ -282,18 +282,18 @@ describe('vault-crypto AES-256-GCM authenticated encryption and eforms store at-
       assert.equal(migrateStoreToEncrypted(dir, { vaultKey: 'mig-key-1' }).migrated, true);
       assert.equal(migrateStoreToEncrypted(dir, { vaultKey: 'mig-key-1' }).migrated, false);
       assert.ok(!readFileSync(storeFile, 'utf8').includes('721112222'));
-      assert.ok(!readFileSync(storeFile, 'utf8').includes('666554444'));
+      assert.ok(!readFileSync(storeFile, 'utf8').includes('234567890'));
 
       // Auto-migration on loadStore
       writeFileSync(storeFile, JSON.stringify(legacy, null, 2), 'utf8');
       const loaded = loadStore(dir, { vaultKey: 'mig-key-2' });
       assert.equal(loaded.payers[0]?.tin, '721112222');
-      assert.ok(!readFileSync(storeFile, 'utf8').includes('666554444'));
+      assert.ok(!readFileSync(storeFile, 'utf8').includes('234567890'));
 
       // Display redaction + HTTP /api/summary check
       const redacted = redactStoreForDisplay(loaded);
       assert.equal(redacted.payers[0]?.tin, '**-***2222');
-      assert.equal(redacted.recipients[0]?.tin, '***-**-4444');
+      assert.equal(redacted.recipients[0]?.tin, '***-**-7890');
 
       const { server, url } = await startEformsServer({ dataDir: dir, vaultKey: 'mig-key-2' });
       try {
@@ -301,9 +301,9 @@ describe('vault-crypto AES-256-GCM authenticated encryption and eforms store at-
         assert.equal(res.status, 200);
         const body = await res.text();
         assert.ok(!body.includes('721112222'));
-        assert.ok(!body.includes('666554444'));
+        assert.ok(!body.includes('234567890'));
         assert.ok(body.includes('**-***2222'));
-        assert.ok(body.includes('***-**-4444'));
+        assert.ok(body.includes('***-**-7890'));
       } finally {
         await new Promise<void>((r) => { server.close(() => { r(); }); });
       }

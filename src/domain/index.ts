@@ -9,6 +9,8 @@ export {
   requiresBackupWithholding,
   sanitizeLogText,
   validateTin,
+  assertTinInputFormat,
+  isIrsTestIssuerTin,
   type TinValidationResult,
 } from './tin.ts';
 export {
@@ -27,7 +29,15 @@ export {
   type ReportabilityResult,
 } from './reportability.ts';
 export { appendAudit, verifyAuditChain } from './audit.ts';
-export { validateFormPayload } from './forms-validate.ts';
+export { assertFormType, assertPaymentCategory, validateFormPayload } from './forms-validate.ts';
+export {
+  assertEntityType,
+  assertPartyTin,
+  assertTinMatchesEntity,
+  isForeignAddress,
+  postalAddressIssue,
+  sanitizePostalAddress,
+} from './identity.ts';
 export {
   buildW3Summary,
   correctForm,
