@@ -14,15 +14,7 @@ export type W9Status = 'verified' | 'pending' | 'missing' | 'tin_mismatch';
 export type FilingStatus = 'original' | 'corrected' | 'void';
 
 /** Supported IRS/SSA information return form types. */
-export type FormType =
-  | '1099-NEC'
-  | '1099-MISC'
-  | '1099-INT'
-  | '1099-DIV'
-  | '1099-R'
-  | '1099-K'
-  | '1098'
-  | 'W-2';
+export type FormType = '1099-NEC' | '1099-MISC' | '1099-INT' | '1099-DIV' | '1099-R' | '1099-K' | '1098' | 'W-2';
 
 /** US mailing address for payers, recipients, and employees. */
 export interface PostalAddress {
@@ -56,6 +48,7 @@ export interface RecipientRecord {
   readonly w9Status: W9Status;
   readonly backupWithholdingRequired: boolean;
   readonly accountNumber?: string;
+  readonly entityType?: 'individual' | 'partnership' | 'llc-partnership' | 'c-corp' | 's-corp';
 }
 
 /** Form 1099-NEC Nonemployee Compensation boxes in integer cents. */
@@ -66,6 +59,7 @@ export interface Form1099NecPayload {
   readonly stateCode?: string;
   readonly stateTaxWithheldCents?: number;
   readonly stateIncomeCents?: number;
+  readonly paymentCategory?: 'general' | 'attorneys_fees';
 }
 
 /** Form 1099-MISC Miscellaneous Information boxes in integer cents. */
@@ -170,15 +164,7 @@ export interface FormW2Payload {
 }
 
 /** Discriminated union of all supported information return box payloads. */
-export type FormPayload =
-  | Form1099NecPayload
-  | Form1099MiscPayload
-  | Form1099IntPayload
-  | Form1099DivPayload
-  | Form1099RPayload
-  | Form1099KPayload
-  | Form1098Payload
-  | FormW2Payload;
+export type FormPayload = Form1099NecPayload | Form1099MiscPayload | Form1099IntPayload | Form1099DivPayload | Form1099RPayload | Form1099KPayload | Form1098Payload | FormW2Payload;
 
 /** Persisted filing record binding payer, recipient, tax year, and lifecycle state. */
 export interface FilingRecord {

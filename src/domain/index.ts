@@ -18,6 +18,14 @@ export {
   resolveNecThresholdCents,
   type TaxYearRuleSet,
 } from './tax-year-rules.ts';
+export {
+  evaluateFormReportability,
+  evaluateMiscReportability,
+  evaluateNecReportability,
+  type NecPaymentCategory,
+  type PayeeEntityType,
+  type ReportabilityResult,
+} from './reportability.ts';
 export { appendAudit, verifyAuditChain } from './audit.ts';
 export { validateFormPayload } from './forms-validate.ts';
 export {
