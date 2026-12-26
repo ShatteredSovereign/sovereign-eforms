@@ -41,6 +41,7 @@ export function cmdPayer(flags: ReadonlyMap<string, string>): unknown {
   const store = loadStore(dir);
   const tcc = flags.get('tcc');
   const bso = flags.get('bso');
+  const phone = flags.get('phone');
   const payer = upsertPayer(store, {
     id: requireFlag(flags, 'id'),
     legalName: requireFlag(flags, 'name'),
@@ -53,6 +54,7 @@ export function cmdPayer(flags: ReadonlyMap<string, string>): unknown {
     },
     ...(tcc !== undefined ? { irisTcc: tcc } : {}),
     ...(bso !== undefined ? { bsoUserId: bso } : {}),
+    ...(phone !== undefined ? { phone } : {}),
   });
   saveStore(dir, store);
   return { id: payer.id, legalName: payer.legalName, maskedTin: maskTin(payer.tin, 'EIN'), cfsfEnabled: payer.cfsfEnabled };
@@ -77,15 +79,37 @@ export function cmdPreflight(flags: ReadonlyMap<string, string>): unknown {
   return runPreflight(store, resolveYear(flags, store.settings.taxYear), channel);
 }
 
-/** Export deterministic IRS IRIS XML + SHA-256 manifest atomically to disk. */
+function irisTypeFlags(flags: ReadonlyMap<string, string>): Pick<NonNullable<Parameters<typeof exportIrisXml>[2]>, 'transmissionTypeCd' | 'testCd' | 'correctionKind'> {
+  const type = flags.get('type');
+  const test = flags.get('test');
+  const kind = flags.get('correction');
+  return {
+    ...(type === 'O' || type === 'C' || type === 'R' ? { transmissionTypeCd: type } : {}),
+    ...(test === 'T' || test === 'P' ? { testCd: test } : {}),
+    ...(kind === 'type1' || kind === 'type2' ? { correctionKind: kind } : {}),
+  };
+}
+
+function irisCliOptions(flags: ReadonlyMap<string, string>): NonNullable<Parameters<typeof exportIrisXml>[2]> {
+  const receipt = flags.get('receipt');
+  const phone = flags.get('phone');
+  return {
+    ...irisTypeFlags(flags),
+    ...(receipt !== undefined ? { originalReceiptId: receipt } : {}),
+    ...(phone !== undefined ? { contactPhone: phone } : {}),
+  };
+}
+
+/** Export deterministic IRS IRIS XML + SHA-256 manifest and Form 1096 summary atomically to disk. */
 export function cmdExportIris(flags: ReadonlyMap<string, string>): unknown {
   const dir = resolveDataDir(flags);
   const store = loadStore(dir);
   const outPath = requireFlag(flags, 'out');
-  const result = exportIrisXml(store, resolveYear(flags, store.settings.taxYear));
+  const result = exportIrisXml(store, resolveYear(flags, store.settings.taxYear), irisCliOptions(flags));
   writeTextAtomic(outPath, result.xml);
   writeJsonAtomic(`${outPath}.manifest.json`, result.manifest);
-  return { outPath, manifest: result.manifest };
+  writeJsonAtomic(`${outPath}.form1096.json`, result.form1096);
+  return { outPath, manifest: result.manifest, form1096: result.form1096 };
 }
 
 /** Export exact 512-byte SSA EFW2 file + SHA-256 manifest atomically to disk. */

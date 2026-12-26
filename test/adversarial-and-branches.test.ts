@@ -34,8 +34,8 @@ describe('adversarial edge cases & branch coverage', () => {
     try {
       assert.throws(() => loadStore(dir), EformsError);
       const s = initStore(dir, 2025);
-      upsertPayer(s, { id: 'p1', legalName: 'First Name', tin: '81-2345678', address: { street: '1 St', city: 'LC', state: 'LA', zip: '70601' }, irisTcc: 'A1B2C', bsoUserId: 'BSO1', cfsfEnabled: false });
-      upsertPayer(s, { id: 'p1', legalName: 'Updated Name', tin: '81-2345678', address: { street: '1 St', city: 'LC', state: 'LA', zip: '70601' }, irisTcc: 'A1B2C', cfsfEnabled: false });
+      upsertPayer(s, { id: 'p1', legalName: 'First Name', tin: '81-2345678', address: { street: '1 St', city: 'LC', state: 'LA', zip: '70601' }, irisTcc: 'A1B2C', bsoUserId: 'BSO1', phone: '3375550100', cfsfEnabled: false });
+      upsertPayer(s, { id: 'p1', legalName: 'Updated Name', tin: '81-2345678', address: { street: '1 St', city: 'LC', state: 'LA', zip: '70601' }, irisTcc: 'A1B2C', phone: '3375550100', cfsfEnabled: false });
       assert.equal(s.payers.length, 1);
       assert.equal(s.payers[0]?.legalName, 'Updated Name');
 
@@ -51,7 +51,7 @@ describe('adversarial edge cases & branch coverage', () => {
 
       // Export IRIS with cfsfEnabled = false (exercises CFSFInd = 0)
       const iris = exportIrisXml(s, 2025);
-      assert.ok(iris.xml.includes('<CFSFInd>0</CFSFInd>'));
+      assert.ok(iris.xml.includes('<CFSFElectionInd>0</CFSFElectionInd>'));
       assert.deepEqual(iris.manifest.cfsfStates, []);
     } finally {
       rmSync(dir, { recursive: true, force: true });

@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Local structural XSD for Suite 5 S5-14..S5-20 element names and envelope shape.
+  This is NOT the official IRS SOR schema package. CPA REVIEW ITEM.
+  Official XSDs are distributed only through IRS e-Services SOR.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns="urn:us:gov:treasury:irs:ir"
+           targetNamespace="urn:us:gov:treasury:irs:ir"
+           elementFormDefault="qualified">
+  <xs:element name="IRTransmission">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="IRTransmissionManifest">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="SchemaVersionNum" type="xs:string"/>
+              <xs:element name="UniqueTransmissionId" type="xs:string"/>
+              <xs:element name="TaxYr" type="xs:string"/>
+              <xs:element name="PriorYearDataInd" type="xs:string"/>
+              <xs:element name="TransmissionTypeCd" type="xs:string"/>
+              <xs:element name="TestCd" type="xs:string"/>
+              <xs:element name="OriginalReceiptId" type="xs:string" minOccurs="0"/>
+              <xs:element name="TransmitterGrp">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:any minOccurs="1" maxOccurs="unbounded" processContents="skip"/>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+              <xs:element name="VendorCd" type="xs:string"/>
+              <xs:element name="SoftwareId" type="xs:string"/>
+              <xs:element name="TotalIssuerFormCnt" type="xs:string"/>
+              <xs:element name="TotalRecipientFormCnt" type="xs:string"/>
+              <xs:element name="PaperSubmissionInd" type="xs:string"/>
+              <xs:element name="MediaSourceCd" type="xs:string"/>
+              <xs:element name="SubmissionChannelCd" type="xs:string"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="IRSubmission1Grp" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="IRSubmission1Header">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="SubmissionId" type="xs:string"/>
+                    <xs:element name="OriginalUniqueSubmissionId" type="xs:string" minOccurs="0"/>
+                    <xs:element name="TaxYr" type="xs:string"/>
+                    <xs:element name="IssuerDetail">
+                      <xs:complexType>
+                        <xs:sequence>
+                          <xs:any minOccurs="1" maxOccurs="unbounded" processContents="skip"/>
+                        </xs:sequence>
+                      </xs:complexType>
+                    </xs:element>
+                    <xs:any minOccurs="1" maxOccurs="unbounded" processContents="skip"/>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+              <xs:element name="IRSubmission1Detail">
+                <xs:complexType>
+                  <xs:choice maxOccurs="unbounded">
+                    <xs:element name="Form1099NECDetail">
+                      <xs:complexType>
+                        <xs:sequence>
+                          <xs:any minOccurs="1" maxOccurs="unbounded" processContents="skip"/>
+                        </xs:sequence>
+                      </xs:complexType>
+                    </xs:element>
+                    <xs:element name="Form1099MISCDetail">
+                      <xs:complexType>
+                        <xs:sequence>
+                          <xs:any minOccurs="1" maxOccurs="unbounded" processContents="skip"/>
+                        </xs:sequence>
+                      </xs:complexType>
+                    </xs:element>
+                    <xs:element name="Form1099INTDetail">
+                      <xs:complexType>
+                        <xs:sequence>
+                          <xs:any minOccurs="1" maxOccurs="unbounded" processContents="skip"/>
+                        </xs:sequence>
+                      </xs:complexType>
+                    </xs:element>
+                    <xs:element name="Form1099DIVDetail">
+                      <xs:complexType>
+                        <xs:sequence>
+                          <xs:any minOccurs="1" maxOccurs="unbounded" processContents="skip"/>
+                        </xs:sequence>
+                      </xs:complexType>
+                    </xs:element>
+                    <xs:element name="Form1099RDetail">
+                      <xs:complexType>
+                        <xs:sequence>
+                          <xs:any minOccurs="1" maxOccurs="unbounded" processContents="skip"/>
+                        </xs:sequence>
+                      </xs:complexType>
+                    </xs:element>
+                    <xs:element name="Form1099KDetail">
+                      <xs:complexType>
+                        <xs:sequence>
+                          <xs:any minOccurs="1" maxOccurs="unbounded" processContents="skip"/>
+                        </xs:sequence>
+                      </xs:complexType>
+                    </xs:element>
+                    <xs:element name="Form1098Detail">
+                      <xs:complexType>
+                        <xs:sequence>
+                          <xs:any minOccurs="1" maxOccurs="unbounded" processContents="skip"/>
+                        </xs:sequence>
+                      </xs:complexType>
+                    </xs:element>
+                  </xs:choice>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

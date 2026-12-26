@@ -3,7 +3,8 @@
  */
 import { fail, type TaxYear } from '../core/index.ts';
 import { getActiveForms } from './forms.ts';
-import { getTaxYearRules, resolveNecThresholdCents } from './tax-year-rules.ts';
+import { evaluateFormReportability } from './reportability.ts';
+import { getTaxYearRules } from './tax-year-rules.ts';
 import { requiresBackupWithholding, validateTin } from './tin.ts';
 import type {
   EformsStore,
@@ -82,22 +83,26 @@ function checkW2Rules(form: FilingRecord, p: FormW2Payload, warnings: PreflightI
   }
 }
 
+function reportabilityWarningCode(reason: string, formType: string): string {
+  if (reason === 'CORP_EXEMPT') return 'CORP_1099_EXEMPT';
+  return formType === '1099-NEC' ? 'BELOW_NEC_THRESHOLD' : 'BELOW_MISC_THRESHOLD';
+}
+
 function checkFormSpecifics(store: EformsStore, form: FilingRecord, warnings: PreflightIssue[]): void {
   if (form.payload.formType === 'W-2') {
     checkW2Rules(form, form.payload, warnings);
     return;
   }
-  if (form.payload.formType === '1099-NEC') {
-    const threshold = resolveNecThresholdCents(form.taxYear, store.settings.necThresholdOverrideCents);
-    if (form.payload.nonemployeeCompCents < threshold && form.payload.federalTaxWithheldCents === 0) {
-      warnings.push({
-        severity: 'warning',
-        code: 'BELOW_NEC_THRESHOLD',
-        entityId: form.id,
-        message: `1099-NEC amount is below ${form.taxYear} reporting threshold (${threshold} cents)`,
-      });
-    }
-  }
+  const recipient = store.recipients.find((r) => r.id === form.recipientId);
+  const verdict = evaluateFormReportability(form, recipient, store.settings.necThresholdOverrideCents);
+  if (verdict === undefined || verdict.reportable) return;
+  const code = reportabilityWarningCode(verdict.reason, form.payload.formType);
+  warnings.push({
+    severity: 'warning',
+    code,
+    entityId: form.id,
+    message: `${form.payload.formType} is not reportable for tax year ${form.taxYear} (${verdict.reason})`,
+  });
 }
 
 function inspectFormPayer(
