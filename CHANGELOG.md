@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Flagship Design System upgrade for the loopback-only Web UI: Crisp Paper-Light theme toggle alongside the Dark Obsidian default (persisted in `localStorage`, applied before first paint), `tabular-nums`, `Ctrl+K` / `Cmd+K` quick-jump palette, and a persistent **Replay Tutorial** button.
+- Replayable interactive onboarding tutorial covering W-9/TIN preflight, 1099-NEC/W-2 batch entry, fail-closed preflight, IRS IRIS XML and 512-byte SSA EFW2 export, and X/Y mm printer calibration.
+- New dashboard panels: 1099/1098/W-2 batch review table with per-form Copy B links (capped at 50 rows with an explicit truncation note) and a Printer Calibration panel that opens a recipient copy with validated X/Y mm offsets (clamped to ±50 mm). TINs remain masked.
+
 ## 0.1.0 - 2026-12-26
 
 - Initial release of `sovereign-eforms` (`sef` CLI + `sovereign.module.v1` bolt-in).
