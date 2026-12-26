@@ -73,6 +73,10 @@ function handleExportRoute(res: ServerResponse, store: EformsStore, path: string
   send(res, HTTP_OK, 'text/plain; charset=utf-8', out.content);
 }
 
+function selectedPayerId(url: URL): string | undefined {
+  return url.searchParams.get('payerId') ?? undefined;
+}
+
 interface RouteCtx {
   readonly res: ServerResponse;
   readonly store: EformsStore;
@@ -81,8 +85,8 @@ interface RouteCtx {
 }
 
 const STATIC_ROUTES: ReadonlyMap<string, (ctx: RouteCtx) => void> = new Map([
-  ['/', (c) => { send(c.res, HTTP_OK, 'text/html; charset=utf-8', renderDashboardHtml(c.store, c.companyName)); }],
-  ['/eforms', (c) => { send(c.res, HTTP_OK, 'text/html; charset=utf-8', renderDashboardHtml(c.store, c.companyName)); }],
+  ['/', (c) => { send(c.res, HTTP_OK, 'text/html; charset=utf-8', renderDashboardHtml(c.store, c.companyName, selectedPayerId(c.url))); }],
+  ['/eforms', (c) => { send(c.res, HTTP_OK, 'text/html; charset=utf-8', renderDashboardHtml(c.store, c.companyName, selectedPayerId(c.url))); }],
   ['/api/summary', (c) => { send(c.res, HTTP_OK, 'application/json; charset=utf-8', buildMaskedSummary(c.store)); }],
   ['/api/preflight', (c) => { send(c.res, HTTP_OK, 'application/json; charset=utf-8', JSON.stringify(runPreflight(c.store, c.store.settings.taxYear, 'all'))); }],
   ['/api/export/iris', (c) => { handleExportRoute(c.res, c.store, '/api/export/iris', c.url); }],
