@@ -31,26 +31,38 @@ export {
 export { appendAudit, verifyAuditChain } from './audit.ts';
 export {
   bindPayerClient,
+  clientFileExists,
   filingBelongsToClient,
+  findOwnedRecord,
   listClientFilings,
   listClientPayers,
   listClientRecipients,
   listClientYears,
   optionalSafeId,
+  recordBelongsToClient,
   resolveFilingClientId,
   resolveFilingEngagementId,
 } from './client-link.ts';
 export {
+  containsRawArchiveSecret,
+  isSensitiveArchiveKey,
+  maskArchiveTree,
+} from './archive-mask.ts';
+export {
   clientArchivePath,
   exportClientEformsArchive,
   hashClientArchiveFile,
+  verifyClientEformsArchive,
+  type ClientArchiveVerification,
   type ExportClientArchiveInput,
   type ExportClientArchiveResult,
 } from './client-archive.ts';
 export { buildClient1096Totals, buildClientW3Summaries, type Client1096Totals } from './client-archive-totals.ts';
 export { migrateStore, storeNeedsMigration, STORE_SCHEMA_VERSION } from './migrate.ts';
 export {
+  findOwnedRollover,
   rolloverClientYear,
+  rolloverFileId,
   type RolloverClientYearInput,
   type RolloverClientYearResult,
 } from './rollover.ts';

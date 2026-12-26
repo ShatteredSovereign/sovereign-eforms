@@ -5,7 +5,8 @@
 import { createHash } from 'node:crypto';
 import { assertTaxYear, fail, type TaxYear } from '../core/index.ts';
 import { appendAudit } from './audit.ts';
-import { listClientPayers, listClientRecipients, optionalSafeId } from './client-link.ts';
+import { optionalSafeId } from './client-link.ts';
+import { collectPartyIds, newIds, ownedCarriedIds } from './rollover-carry.ts';
 import type { ClientYearRolloverRecord, EformsStore } from './types.ts';
 
 /** Input for rolling a client file (or the whole store) into the next tax year. */
@@ -31,10 +32,6 @@ function recordKey(rec: ClientYearRolloverRecord): string {
   return rolloverKey(rec.clientId, rec.fromYear, rec.toYear);
 }
 
-function sortedIds(ids: readonly string[]): string[] {
-  return [...ids].sort((a, b) => a.localeCompare(b));
-}
-
 function hashRollover(rec: Omit<ClientYearRolloverRecord, 'hash'>): string {
   const canonical = JSON.stringify([
     rec.fromYear,
@@ -47,31 +44,29 @@ function hashRollover(rec: Omit<ClientYearRolloverRecord, 'hash'>): string {
   return createHash('sha256').update(canonical).digest('hex');
 }
 
-function collectPartyIds(store: EformsStore, clientId: string | undefined): {
-  payerIds: string[];
-  recipientIds: string[];
-} {
-  if (clientId === undefined) {
-    return {
-      payerIds: sortedIds(store.payers.map((p) => p.id)),
-      recipientIds: sortedIds(store.recipients.map((r) => r.id)),
-    };
-  }
-  return {
-    payerIds: sortedIds(listClientPayers(store, clientId).map((p) => p.id)),
-    recipientIds: sortedIds(listClientRecipients(store, clientId).map((r) => r.id)),
-  };
-}
-
-function newIds(previous: readonly string[], current: readonly string[]): string[] {
-  const seen = new Set(previous);
-  return current.filter((id) => !seen.has(id));
-}
-
 function assertYearAdvance(fromYear: TaxYear, toYear: TaxYear): void {
   if (toYear <= fromYear) {
     fail('INVALID_INPUT', `toYear ${toYear} must be after fromYear ${fromYear}`);
   }
+}
+
+/** Stable file id for a rollover provenance row. */
+export function rolloverFileId(fromYear: TaxYear, toYear: TaxYear): string {
+  return `${fromYear}-${toYear}`;
+}
+
+/**
+ * Look up a rollover by file id AND clientId.
+ * A colliding from/to pair owned by another client is never returned.
+ */
+export function findOwnedRollover(
+  rows: readonly ClientYearRolloverRecord[],
+  fileId: string,
+  clientId: string,
+): ClientYearRolloverRecord | undefined {
+  const id = fileId.trim();
+  const owner = clientId.trim();
+  return rows.find((row) => rolloverFileId(row.fromYear, row.toYear) === id && row.clientId === owner);
 }
 
 function findExisting(
@@ -80,8 +75,9 @@ function findExisting(
   fromYear: TaxYear,
   toYear: TaxYear,
 ): ClientYearRolloverRecord | undefined {
+  if (clientId !== undefined) return findOwnedRollover(store.rollovers, rolloverFileId(fromYear, toYear), clientId);
   const key = rolloverKey(clientId, fromYear, toYear);
-  return store.rollovers.find((r) => recordKey(r) === key);
+  return store.rollovers.find((r) => recordKey(r) === key && r.clientId === undefined);
 }
 
 function writeRollover(store: EformsStore, rec: ClientYearRolloverRecord, existingIdx: number): void {
@@ -90,15 +86,15 @@ function writeRollover(store: EformsStore, rec: ClientYearRolloverRecord, existi
 }
 
 function buildRecord(
-  input: RolloverClientYearInput,
+  years: { fromYear: TaxYear; toYear: TaxYear },
   clientId: string | undefined,
   payerIds: readonly string[],
   recipientIds: readonly string[],
 ): ClientYearRolloverRecord {
   const rolledOverAt = new Date().toISOString();
   const base: Omit<ClientYearRolloverRecord, 'hash'> = {
-    fromYear: input.fromYear,
-    toYear: input.toYear,
+    fromYear: years.fromYear,
+    toYear: years.toYear,
     ...(clientId !== undefined ? { clientId } : {}),
     carriedPayerIds: payerIds,
     carriedRecipientIds: recipientIds,
@@ -118,15 +114,50 @@ export function rolloverClientYear(store: EformsStore, input: RolloverClientYear
   const clientId = optionalSafeId(input.clientId, 'clientId');
   const parties = collectPartyIds(store, clientId);
   const existing = findExisting(store, clientId, fromYear, toYear);
-  const addedPayerIds = existing === undefined ? parties.payerIds : newIds(existing.carriedPayerIds, parties.payerIds);
-  const addedRecipientIds = existing === undefined
-    ? parties.recipientIds
-    : newIds(existing.carriedRecipientIds, parties.recipientIds);
-  if (existing !== undefined && addedPayerIds.length === 0 && addedRecipientIds.length === 0) {
-    return { alreadyRolledOver: true, record: existing, addedPayerIds: [], addedRecipientIds: [] };
-  }
-  const record = buildRecord({ ...input, fromYear, toYear }, clientId, parties.payerIds, parties.recipientIds);
-  const existingIdx = store.rollovers.findIndex((r) => recordKey(r) === rolloverKey(clientId, fromYear, toYear));
+  const idempotent = idempotentResult(store, existing, parties, clientId);
+  if (idempotent !== undefined) return idempotent;
+  return commitRollover(store, { fromYear, toYear, clientId, parties, existing });
+}
+
+function idempotentResult(
+  store: EformsStore,
+  existing: ClientYearRolloverRecord | undefined,
+  parties: { payerIds: string[]; recipientIds: string[] },
+  clientId: string | undefined,
+): RolloverClientYearResult | undefined {
+  if (existing === undefined) return undefined;
+  const carriedPayerIds = ownedCarriedIds(store, existing.carriedPayerIds, clientId, 'payer');
+  const carriedRecipientIds = ownedCarriedIds(store, existing.carriedRecipientIds, clientId, 'recipient');
+  if (newIds(carriedPayerIds, parties.payerIds).length > 0) return undefined;
+  if (newIds(carriedRecipientIds, parties.recipientIds).length > 0) return undefined;
+  return {
+    alreadyRolledOver: true,
+    record: { ...existing, carriedPayerIds, carriedRecipientIds },
+    addedPayerIds: [],
+    addedRecipientIds: [],
+  };
+}
+
+function commitRollover(
+  store: EformsStore,
+  input: {
+    fromYear: TaxYear;
+    toYear: TaxYear;
+    clientId: string | undefined;
+    parties: { payerIds: string[]; recipientIds: string[] };
+    existing: ClientYearRolloverRecord | undefined;
+  },
+): RolloverClientYearResult {
+  const { fromYear, toYear, clientId, parties, existing } = input;
+  const priorPayers = existing === undefined ? [] : ownedCarriedIds(store, existing.carriedPayerIds, clientId, 'payer');
+  const priorRecipients = existing === undefined
+    ? []
+    : ownedCarriedIds(store, existing.carriedRecipientIds, clientId, 'recipient');
+  const addedPayerIds = existing === undefined ? parties.payerIds : newIds(priorPayers, parties.payerIds);
+  const addedRecipientIds = existing === undefined ? parties.recipientIds : newIds(priorRecipients, parties.recipientIds);
+  const record = buildRecord({ fromYear, toYear }, clientId, parties.payerIds, parties.recipientIds);
+  const key = rolloverKey(clientId, fromYear, toYear);
+  const existingIdx = store.rollovers.findIndex((r) => recordKey(r) === key && r.clientId === clientId);
   writeRollover(store, record, existingIdx);
   store.settings = { ...store.settings, taxYear: toYear };
   const scope = clientId ?? 'store';

@@ -135,10 +135,23 @@ export function redactStoreForDisplay(store: EformsStore): EformsStore {
   };
 }
 
+function assertNoClientCollision(
+  previousClientId: string | undefined,
+  nextClientId: string | undefined,
+  kind: string,
+  id: string,
+): void {
+  if (previousClientId === undefined) return;
+  if (nextClientId === previousClientId) return;
+  fail('INVALID_INPUT', `${kind} ${id} belongs to client ${previousClientId}`);
+}
+
 /** Create or update a payer record with masked audit logging. */
 export function upsertPayer(store: EformsStore, input: UpsertPayerInput): PayerRecord {
   const idx = store.payers.findIndex((p) => p.id === input.id);
-  const rec = buildPayerRecord(input, idx >= 0 ? store.payers[idx] : undefined);
+  const previous = idx >= 0 ? store.payers[idx] : undefined;
+  assertNoClientCollision(previous?.clientId, input.clientId, 'payer', input.id);
+  const rec = buildPayerRecord(input, previous);
   if (idx >= 0) store.payers[idx] = rec;
   else store.payers.push(rec);
   appendAudit(store, 'PAYER_UPSERT', rec.id, `Saved payer ${rec.legalName} (${maskTin(rec.tin, 'EIN')})`);
@@ -148,7 +161,9 @@ export function upsertPayer(store: EformsStore, input: UpsertPayerInput): PayerR
 /** Create or update a recipient record with automatic W-9 & IRC §3406 backup withholding flag. */
 export function upsertRecipient(store: EformsStore, input: UpsertRecipientInput): RecipientRecord {
   const idx = store.recipients.findIndex((r) => r.id === input.id);
-  const rec = buildRecipientRecord(input, idx >= 0 ? store.recipients[idx] : undefined);
+  const previous = idx >= 0 ? store.recipients[idx] : undefined;
+  assertNoClientCollision(previous?.clientId, input.clientId, 'recipient', input.id);
+  const rec = buildRecipientRecord(input, previous);
   if (idx >= 0) store.recipients[idx] = rec;
   else store.recipients.push(rec);
   appendAudit(store, 'RECIPIENT_UPSERT', rec.id, `Saved recipient ${rec.legalName} (${maskTin(rec.tin, rec.tinType)}, W-9: ${rec.w9Status})`);

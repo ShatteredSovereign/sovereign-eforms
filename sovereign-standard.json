@@ -20,7 +20,10 @@
       "src/cli/client-commands.ts",
       "src/cli/flags.ts",
       "src/cli/check-update.ts",
-      "src/cli/update-notice.ts"
+      "src/cli/update-notice.ts",
+      "src/cli/whats-new.ts",
+      "src/cli/whats-new-state.ts",
+      "src/cli/changelog-delta.ts"
     ]
   }
 }

@@ -7,7 +7,8 @@ import { EformsError } from '../core/index.ts';
 import { findPackageFacts } from '../support/package-facts.ts';
 import { parseCliArgs } from './args.ts';
 import { checkForUpdate } from './check-update.ts';
-import { cmdExportClientArchive, cmdRollover } from './client-commands.ts';
+import { cmdExportClientArchive, cmdRollover, cmdVerifyClientArchive } from './client-commands.ts';
+import { cmdWhatsNew } from './whats-new.ts';
 import {
   cmdExportEfw2,
   cmdExportIris,
@@ -36,8 +37,10 @@ const HELP_TEXT = [
   '  export-efw2  --data-dir <dir> --payer <id> --out <file.efw2> [--year 2025|2026]',
   '  rollover     --data-dir <dir> --from-year 2025 --to-year 2026 [--client <id>]',
   '  export-client-archive --data-dir <dir> --client <id> --out <dir> [--year 2025|2026]',
+  '  verify-client-archive --file <client-archive.json>',
   '  ui           --data-dir <dir> [--port <port>]',
-  '  check-update (manual, zero telemetry)',
+  '  check-update (manual, zero telemetry; prints local changelog delta)',
+  '  whats-new    [--all] [--peek] [--state <path>]',
   '  feedback     (print GitHub repository, star & issue links)',
   SUPPORT_INFO_HELP,
   BILLING_HELP,
@@ -55,8 +58,10 @@ const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map([
   ['export-efw2', cmdExportEfw2],
   ['rollover', cmdRollover],
   ['export-client-archive', cmdExportClientArchive],
+  ['verify-client-archive', cmdVerifyClientArchive],
   ['ui', cmdUi],
   ['check-update', () => checkForUpdate()],
+  ['whats-new', cmdWhatsNew],
   ['feedback', () => ({ repository: 'https://github.com/ShatteredSovereign/sovereign-eforms', issues: 'https://github.com/ShatteredSovereign/sovereign-eforms/issues/new/choose', star: 'https://github.com/ShatteredSovereign/sovereign-eforms' })],
 ]);
 

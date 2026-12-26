@@ -11,6 +11,7 @@ import { describe, it } from 'node:test';
 import {
   bindPayerClient,
   buildClient1096Totals,
+  buildClientW3Summaries,
   clientArchivePath,
   correctForm,
   createEmptyStore,
@@ -126,7 +127,7 @@ describe('client-file linking, YoY rollover, schema migration, and binder export
     assert.equal(optionalSafeId('  ', 'clientId'), undefined);
     const unbound = { ...store.forms[0]! };
     delete (unbound as { clientId?: string }).clientId;
-    assert.equal(filingBelongsToClient(store, unbound, 'client-a'), true);
+    assert.equal(filingBelongsToClient(store, unbound, 'client-a'), false);
     assert.throws(() => bindPayerClient(store, 'missing', 'client-a'), EformsError);
     assert.throws(
       () => recordForm(store, {
@@ -280,8 +281,11 @@ describe('client-file linking, YoY rollover, schema migration, and binder export
       assert.ok(raw.includes('sovereign.eforms.client-archive.v1'));
       assert.ok(raw.includes('**-***5678'));
       assert.ok(raw.includes('***-**-6789'));
-      assert.ok(!raw.includes(PAYER_TIN));
-      assert.ok(!raw.includes(RECIPIENT_TIN));
+      const parsedSafe = JSON.parse(raw) as { payers: { tin: string }[]; recipients: { tin: string }[]; sha256: string };
+      assert.equal(parsedSafe.payers[0]?.tin, '**-***5678');
+      assert.equal(parsedSafe.recipients[0]?.tin, '***-**-6789');
+      assert.ok(!raw.replaceAll(parsedSafe.sha256, '').includes(PAYER_TIN));
+      assert.ok(!raw.replaceAll(parsedSafe.sha256, '').includes(RECIPIENT_TIN));
       assert.ok(!raw.includes('81-2345678'));
       assert.ok(!raw.includes('123-45-6789'));
       assert.equal(hashClientArchiveFile(raw), exported.sha256);
@@ -291,8 +295,13 @@ describe('client-file linking, YoY rollover, schema migration, and binder export
       const parsed = JSON.parse(raw) as { years: { form1096: { formCount: number }; w3: { w2Count: number }[] }[]; sha256: string };
       assert.equal(parsed.years[0]?.form1096.formCount, 1);
       assert.equal(parsed.years[0]?.w3[0]?.w2Count, 1);
+      assert.equal(buildClientW3Summaries(store, ['p1'], 2025)[0]?.w2Count, 1);
       assert.equal(typeof parsed.sha256, 'string');
       assert.throws(() => exportClientEformsArchive(store, { clientId: '../bad', outDir }), EformsError);
+      assert.throws(
+        () => exportClientEformsArchive(store, { clientId: 'missing-client', outDir }),
+        (err: unknown) => err instanceof EformsError && err.code === 'NOT_FOUND',
+      );
       const yearExport = exportClientEformsArchive(store, { clientId: 'client-a', taxYear: 2025, outDir: join(dir, 'year-binder') });
       assert.equal(yearExport.attachment.taxYear, 2025);
       assert.ok(clientArchivePath(join(dir, 'year-binder')).endsWith('client-archive.json'));
