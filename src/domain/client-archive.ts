@@ -1,5 +1,5 @@
 /**
- * Portable per-client YoY binder export with masked TINs and SHA-256 checksums.
+ * Portable per-client YoY binder export with recursive masking and SHA-256 checksums.
  * Full TINs are never written outside the encrypted vault.
  */
 import { createHash } from 'node:crypto';
@@ -9,27 +9,22 @@ import {
   assertSafeId,
   assertTaxYear,
   ensureSafeDir,
+  fail,
   writeJsonAtomic,
   type TaxYear,
 } from '../core/index.ts';
 import { appendAudit } from './audit.ts';
-import { buildClient1096Totals, buildClientW3Summaries, type Client1096Totals } from './client-archive-totals.ts';
+import { maskArchiveTree } from './archive-mask.ts';
 import {
-  listClientFilings,
-  listClientPayers,
-  listClientRecipients,
-  listClientYears,
-} from './client-link.ts';
-import { maskTin } from './tin.ts';
-import type {
-  ClientAttachmentRef,
-  ClientYearRolloverRecord,
-  EformsStore,
-  FilingRecord,
-  PayerRecord,
-  RecipientRecord,
-  W3Summary,
-} from './types.ts';
+  archivePayers,
+  archiveRecipients,
+  clientRollovers,
+  yearBinder,
+  type YearBinder,
+} from './client-archive-build.ts';
+import { verifyClientEformsArchive } from './client-archive-verify.ts';
+import { clientFileExists, listClientPayers, listClientRecipients, listClientYears } from './client-link.ts';
+import type { ClientAttachmentRef, ClientYearRolloverRecord, EformsStore } from './types.ts';
 
 const ARCHIVE_KIND = 'client-archive';
 const ARCHIVE_FILENAME = 'client-archive.json';
@@ -49,81 +44,16 @@ export interface ExportClientArchiveResult {
   readonly attachment: ClientAttachmentRef;
 }
 
-interface MaskedPayer {
-  readonly id: string;
-  readonly legalName: string;
-  readonly maskedTin: string;
-  readonly clientId?: string;
-}
-
-interface MaskedRecipient {
-  readonly id: string;
-  readonly legalName: string;
-  readonly maskedTin: string;
-  readonly w9Status: string;
-  readonly entityType?: string;
-  readonly clientId?: string;
-}
-
-interface FilingSummary {
-  readonly id: string;
-  readonly taxYear: TaxYear;
-  readonly formType: string;
-  readonly status: string;
-  readonly payerId: string;
-  readonly recipientId: string;
-  readonly isCorrection: boolean;
-}
-
-interface YearBinder {
-  readonly taxYear: TaxYear;
-  readonly filings: readonly FilingSummary[];
-  readonly w3: readonly W3Summary[];
-  readonly form1096: Client1096Totals;
-}
-
 interface ClientArchiveManifest {
   readonly contract: typeof ARCHIVE_CONTRACT;
   readonly clientId: string;
   readonly generatedAt: string;
   readonly taxYears: readonly TaxYear[];
-  readonly payers: readonly MaskedPayer[];
-  readonly recipients: readonly MaskedRecipient[];
+  readonly payers: readonly unknown[];
+  readonly recipients: readonly unknown[];
   readonly years: readonly YearBinder[];
   readonly rollovers: readonly ClientYearRolloverRecord[];
   readonly sha256: string;
-}
-
-function maskPayer(p: PayerRecord): MaskedPayer {
-  return {
-    id: p.id,
-    legalName: p.legalName,
-    maskedTin: maskTin(p.tin, 'EIN'),
-    ...(p.clientId !== undefined ? { clientId: p.clientId } : {}),
-  };
-}
-
-function maskRecipient(r: RecipientRecord): MaskedRecipient {
-  return {
-    id: r.id,
-    legalName: r.legalName,
-    maskedTin: maskTin(r.tin, r.tinType),
-    w9Status: r.w9Status,
-    ...(r.entityType !== undefined ? { entityType: r.entityType } : {}),
-    ...(r.clientId !== undefined ? { clientId: r.clientId } : {}),
-  };
-}
-
-function summarizeFiling(f: FilingRecord): FilingSummary {
-  return {
-    id: f.id,
-    taxYear: f.taxYear,
-    formType: f.payload.formType,
-    status: f.status,
-    payerId: f.payerId,
-    recipientId: f.recipientId,
-    isCorrection: f.isCorrection,
-  };
 }
 
 function yearsForExport(store: EformsStore, clientId: string, taxYear: TaxYear | undefined): TaxYear[] {
@@ -132,38 +62,31 @@ function yearsForExport(store: EformsStore, clientId: string, taxYear: TaxYear |
   return years.length > 0 ? years : [store.settings.taxYear];
 }
 
-function yearBinder(store: EformsStore, clientId: string, taxYear: TaxYear, payerIds: readonly string[]): YearBinder {
-  const filings = listClientFilings(store, clientId, taxYear);
-  return {
-    taxYear,
-    filings: filings.map(summarizeFiling),
-    w3: buildClientW3Summaries(store, payerIds, taxYear),
-    form1096: buildClient1096Totals(taxYear, filings),
-  };
-}
-
-function clientRollovers(store: EformsStore, clientId: string): ClientYearRolloverRecord[] {
-  return store.rollovers.filter((r) => r.clientId === undefined || r.clientId === clientId);
-}
-
 function hashManifestBody(body: Omit<ClientArchiveManifest, 'sha256'>): string {
   return createHash('sha256').update(JSON.stringify(body)).digest('hex');
 }
 
+function requireClientFile(store: EformsStore, clientId: string): void {
+  if (!clientFileExists(store, clientId)) fail('NOT_FOUND', `Client file not found: ${clientId}`);
+}
+
 function buildManifest(store: EformsStore, clientId: string, taxYear: TaxYear | undefined): ClientArchiveManifest {
-  const payers = listClientPayers(store, clientId);
+  requireClientFile(store, clientId);
   const years = yearsForExport(store, clientId, taxYear);
-  const body: Omit<ClientArchiveManifest, 'sha256'> = {
+  const unsigned = {
     contract: ARCHIVE_CONTRACT,
     clientId,
     generatedAt: new Date().toISOString(),
     taxYears: years,
-    payers: payers.map(maskPayer),
-    recipients: listClientRecipients(store, clientId).map(maskRecipient),
-    years: years.map((year) => yearBinder(store, clientId, year, payers.map((p) => p.id))),
+    payers: archivePayers(listClientPayers(store, clientId)),
+    recipients: archiveRecipients(listClientRecipients(store, clientId)),
+    years: years.map((year) => yearBinder(store, clientId, year)),
     rollovers: clientRollovers(store, clientId),
   };
-  return { ...body, sha256: hashManifestBody(body) };
+  const masked = maskArchiveTree(unsigned) as Omit<ClientArchiveManifest, 'sha256'>;
+  const manifest = { ...masked, sha256: hashManifestBody(masked) };
+  verifyClientEformsArchive(manifest);
+  return manifest;
 }
 
 function recordAttachment(
@@ -210,3 +133,5 @@ export function hashClientArchiveFile(contents: string): string {
 export function clientArchivePath(outDir: string): string {
   return join(ensureSafeDir(outDir), ARCHIVE_FILENAME);
 }
+
+export { verifyClientEformsArchive, type ClientArchiveVerification } from './client-archive-verify.ts';

@@ -3,7 +3,14 @@
  * Never prints unmasked TINs.
  */
 import { assertSafeId, assertTaxYear } from '../core/index.ts';
-import { exportClientEformsArchive, loadStore, rolloverClientYear, saveStore } from '../domain/index.ts';
+import { parseJsonSafe, readBoundedUtf8 } from '../core/index.ts';
+import {
+  exportClientEformsArchive,
+  loadStore,
+  rolloverClientYear,
+  saveStore,
+  verifyClientEformsArchive,
+} from '../domain/index.ts';
 import { resolveModuleDataDir } from '../module-contract/index.ts';
 import { requireFlag } from './args.ts';
 
@@ -58,4 +65,10 @@ export function cmdExportClientArchive(flags: ReadonlyMap<string, string>): unkn
     kind: result.attachment.kind,
     relativePath: result.attachment.relativePath,
   };
+}
+
+/** Verify a masked client archive: schema, recursive secrets scan, and SHA-256. */
+export function cmdVerifyClientArchive(flags: ReadonlyMap<string, string>): unknown {
+  const raw = parseJsonSafe(readBoundedUtf8(requireFlag(flags, 'file')));
+  return verifyClientEformsArchive(raw);
 }

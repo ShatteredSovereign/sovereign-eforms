@@ -53,6 +53,8 @@ try {
   assert.ok(binder.includes('sovereign.eforms.client-archive.v1'));
   assert.ok(!binder.includes('721234567'));
   assert.ok(!binder.includes('123456789'));
+  const verified = JSON.parse(execFileSync(process.execPath, ['dist/cli/bin.js', 'verify-client-archive', '--file', archived.outPath], { encoding: 'utf8' }));
+  assert.equal(verified.ok, true);
 
   const { server, url } = await startEformsServer({ dataDir: join(dir, 'eforms'), port: 0 });
   try {

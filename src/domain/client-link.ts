@@ -39,14 +39,38 @@ export function resolveFilingEngagementId(
   return explicit ?? inherited;
 }
 
-function payerById(store: EformsStore, payerId: string): PayerRecord | undefined {
-  return store.payers.find((p) => p.id === payerId);
+/** True when a record's clientId exactly matches the requested client file. */
+export function recordBelongsToClient(recordClientId: string | undefined, clientId: string): boolean {
+  return recordClientId === clientId;
 }
 
-/** True when a filing is linked to the given client via the form or its payer. */
-export function filingBelongsToClient(store: EformsStore, filing: FilingRecord, clientId: string): boolean {
-  if (filing.clientId === clientId) return true;
-  return payerById(store, filing.payerId)?.clientId === clientId;
+/** True when a filing is tagged to the given client. Untagged filings stay isolated. */
+export function filingBelongsToClient(_store: EformsStore, filing: FilingRecord, clientId: string): boolean {
+  return recordBelongsToClient(filing.clientId, clientId);
+}
+
+/**
+ * Look up a payer, recipient, or filing by file id AND clientId.
+ * A colliding id owned by another client is never returned.
+ */
+export function findOwnedRecord<T extends { readonly id: string; readonly clientId?: string }>(
+  rows: readonly T[],
+  fileId: string,
+  clientId: string,
+): T | undefined {
+  const id = assertSafeId(fileId, 'fileId');
+  const owner = assertSafeId(clientId, 'clientId');
+  return rows.find((row) => row.id === id && row.clientId === owner);
+}
+
+/** True when any payer, recipient, filing, rollover, or attachment is tagged to the client. */
+export function clientFileExists(store: EformsStore, clientId: string): boolean {
+  const id = assertSafeId(clientId, 'clientId');
+  if (store.payers.some((p) => p.clientId === id)) return true;
+  if (store.recipients.some((r) => r.clientId === id)) return true;
+  if (store.forms.some((f) => f.clientId === id)) return true;
+  if (store.rollovers.some((r) => r.clientId === id)) return true;
+  return store.attachments.some((a) => a.clientId === id);
 }
 
 /** List payers linked to a client file. */
@@ -55,13 +79,10 @@ export function listClientPayers(store: EformsStore, clientId: string): PayerRec
   return store.payers.filter((p) => p.clientId === id);
 }
 
-/** List recipients linked to a client file directly or through a client filing. */
+/** List recipients whose clientId exactly matches the client file. */
 export function listClientRecipients(store: EformsStore, clientId: string): RecipientRecord[] {
   const id = assertSafeId(clientId, 'clientId');
-  const filingRecipientIds = new Set(
-    store.forms.filter((f) => filingBelongsToClient(store, f, id)).map((f) => f.recipientId),
-  );
-  return store.recipients.filter((r) => r.clientId === id || filingRecipientIds.has(r.id));
+  return store.recipients.filter((r) => r.clientId === id);
 }
 
 /** List multi-year filing history for a client, optionally filtered by tax year. */
