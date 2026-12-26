@@ -2,6 +2,8 @@
  * Sovereign eForms Flagship local Web UI dashboard renderer (Dark Obsidian default + Crisp Paper-Light toggle).
  * Displays masked TINs only, W-9 governance status, preflight checks, batch review, calibration, and export links.
  */
+import { injectSupportInfoPanel } from './support-info-panel.ts';
+import { getSupportInfo } from '../support/support-info.ts';
 import {
   maskTin,
   runPreflight,
@@ -59,7 +61,7 @@ export function renderDashboardHtml(store: EformsStore, companyName = 'Sovereign
   const taxYear = store.settings.taxYear;
   const irisReport = runPreflight(store, taxYear, 'iris');
   const efw2Report = runPreflight(store, taxYear, 'efw2');
-  return [
+  const html = [
     '<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<script>${THEME_BOOT_SCRIPT}</script>`,
@@ -77,4 +79,5 @@ export function renderDashboardHtml(store: EformsStore, companyName = 'Sovereign
     renderOverlays(),
     `<script>${renderClientScript(TUTORIAL_STORAGE_KEY)}</script><script>${CALIBRATION_SCRIPT}</script></body></html>`,
   ].join('');
+  return injectSupportInfoPanel(html, getSupportInfo({ taxPackVersion: '2026.1' }));
 }

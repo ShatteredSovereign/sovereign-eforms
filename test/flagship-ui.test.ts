@@ -59,7 +59,7 @@ describe('Flagship eForms UI: light toggle, Ctrl+K, replayable tutorial, batch +
     assert.throws(() => renderClientScript('Bad Key'), /Invalid tutorial storage key/);
     const html = renderDashboardHtml(storeWith(1));
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? '');
-    assert.equal(scripts.length, 3);
+    assert.equal(scripts.length, 4); // includes the Support Info copy handler
     for (const js of scripts) assert.doesNotThrow(() => new Script(js));
   });
 });
