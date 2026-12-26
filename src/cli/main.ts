@@ -17,7 +17,7 @@ import {
   cmdUi,
 } from './commands.ts';
 import { maybeEmitBuildAgeHint } from './update-notice.ts';
-import { isSupportInfoRequest, renderSupportInfoCommand, SUPPORT_INFO_HELP } from './support-info-cli.ts';
+import { BILLING_HELP, SUPPORT_INFO_HELP, trySupportOrBillingCommand } from './support-info-cli.ts';
 
 const CLI_VERSION = findPackageFacts(dirname(fileURLToPath(import.meta.url))).version;
 const VERSION_TOKENS: ReadonlySet<string> = new Set(['version', '--version', '-V', '-v']);
@@ -36,6 +36,7 @@ const HELP_TEXT = [
   '  check-update (manual, zero telemetry)',
   '  feedback     (print GitHub repository, star & issue links)',
   SUPPORT_INFO_HELP,
+  BILLING_HELP,
   'Flags: --version | -V | -v | --help | -h [--json] | Feedback & issues: https://github.com/ShatteredSovereign/sovereign-eforms/issues',
 ].join('\n');
 
@@ -91,8 +92,9 @@ export async function runCli(
   writeStderr: (text: string) => void = (t) => { process.stderr.write(t); },
 ): Promise<number> {
   maybeEmitBuildAgeHint(process.stderr.isTTY, Boolean(process.env['CI']), writeStderr);
-  if (isSupportInfoRequest(argv)) {
-    writeStdout(`${renderSupportInfoCommand(argv.slice(1), { taxPackVersion: '2026.1' })}\n`);
+  const metaOut = trySupportOrBillingCommand(argv, { appSlug: 'eforms', taxPackVersion: '2026.1' });
+  if (metaOut !== null) {
+    writeStdout(`${metaOut}\n`);
     return 0;
   }
   const { command, flags } = parseCliArgs(argv);
