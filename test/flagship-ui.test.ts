@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Script } from 'node:vm';
 import { describe, it } from 'node:test';
-import { createEmptyStore, type EformsStore, type FilingRecord } from '../src/index.ts';
+import { createEmptyStore, initStore, saveStore, startEformsServer, upsertPayer, type EformsStore, type FilingRecord } from '../src/index.ts';
 import { renderClientScript } from '../src/ui/client-script.ts';
 import { renderBatchFormsPanel, renderCalibrationPanel } from '../src/ui/panels.ts';
 import { renderDashboardHtml } from '../src/ui/render.ts';
@@ -61,5 +64,53 @@ describe('Flagship eForms UI: light toggle, Ctrl+K, replayable tutorial, batch +
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? '');
     assert.equal(scripts.length, 4); // includes the Support Info copy handler
     for (const js of scripts) assert.doesNotThrow(() => new Script(js));
+  });
+});
+
+describe('eForms dashboard <title> (no duplicate app name)', () => {
+  const payer = (id: string, legalName: string) => ({ id, legalName, tin: '81-2345678', tinType: 'EIN' as const, address: { street: '1 St', city: 'LC', state: 'LA', zip: '70601' }, cfsfEnabled: false });
+  const titleOf = (html: string): string => /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '';
+
+  it('renders <title>Sovereign eForms</title> when no payer is selected', () => {
+    assert.equal(titleOf(renderDashboardHtml(createEmptyStore(2026))), 'Sovereign eForms');
+    const multi = createEmptyStore(2026);
+    multi.payers.push(payer('p1', 'Alpha LLC'), payer('p2', 'Beta LLC'));
+    assert.equal(titleOf(renderDashboardHtml(multi)), 'Sovereign eForms');
+    assert.equal(titleOf(renderDashboardHtml(multi, 'Sovereign eForms', 'missing')), 'Sovereign eForms');
+    assert.equal(titleOf(renderDashboardHtml(multi, 'Sovereign eForms', '__proto__')), 'Sovereign eForms');
+    assert.ok(!renderDashboardHtml(multi).includes('Sovereign eForms — Sovereign eForms'));
+  });
+
+  it('renders <title><Payer Name> — Sovereign eForms</title> when a payer is selected', () => {
+    const single = createEmptyStore(2026);
+    single.payers.push(payer('p1', 'Alpha LLC'));
+    assert.equal(titleOf(renderDashboardHtml(single)), 'Alpha LLC — Sovereign eForms');
+    const multi = createEmptyStore(2026);
+    multi.payers.push(payer('p1', 'Alpha LLC'), payer('p2', 'Beta <&> LLC'));
+    assert.equal(titleOf(renderDashboardHtml(multi, 'Sovereign eForms', 'p2')), 'Beta &lt;&amp;&gt; LLC — Sovereign eForms');
+    assert.equal(titleOf(renderDashboardHtml(multi, 'Sovereign eForms', 'p1')), 'Alpha LLC — Sovereign eForms');
+    assert.equal(titleOf(renderDashboardHtml(createEmptyStore(2026), 'Demo Firm')), 'Demo Firm — Sovereign eForms');
+  });
+
+  it('serves the corrected title over the loopback UI, honoring ?payerId=', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sef-title-'));
+    try {
+      const store = initStore(dir, 2026);
+      const { server, url } = await startEformsServer({ dataDir: dir, port: 0 });
+      try {
+        assert.equal(titleOf(await (await fetch(url)).text()), 'Sovereign eForms');
+        upsertPayer(store, payer('p1', 'Alpha LLC'));
+        saveStore(dir, store);
+        assert.equal(titleOf(await (await fetch(url)).text()), 'Alpha LLC — Sovereign eForms');
+        upsertPayer(store, payer('p2', 'Beta LLC'));
+        saveStore(dir, store);
+        assert.equal(titleOf(await (await fetch(url)).text()), 'Sovereign eForms');
+        assert.equal(titleOf(await (await fetch(new URL('eforms?payerId=p2', url))).text()), 'Beta LLC — Sovereign eForms');
+      } finally {
+        await new Promise<void>((done) => server.close(() => { done(); }));
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

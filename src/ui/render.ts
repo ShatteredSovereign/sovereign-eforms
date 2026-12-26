@@ -17,6 +17,27 @@ import { CALIBRATION_SCRIPT, renderBatchFormsPanel, renderCalibrationPanel } fro
 import { TUTORIAL_STORAGE_KEY, renderOverlays, renderTopbar } from './shell-chrome.ts';
 import { renderStylesheet } from './styles.ts';
 
+const APP_TITLE = 'Sovereign eForms';
+
+/**
+ * Resolves the payer name shown in the page title: an explicit `?payerId=` selection when it
+ * matches a stored payer, otherwise the single stored payer, otherwise none (FM-026 safe lookup).
+ */
+export function resolveSelectedPayerName(store: EformsStore, selectedPayerId?: string): string | undefined {
+  if (selectedPayerId !== undefined) {
+    return store.payers.find((p) => p.id === selectedPayerId)?.legalName;
+  }
+  return store.payers.length === 1 ? store.payers[0]?.legalName : undefined;
+}
+
+/** Builds `<title>` text: `Sovereign eForms`, or `<Payer or Company> — Sovereign eForms` when one is selected. */
+export function dashboardTitle(store: EformsStore, companyName: string, selectedPayerId?: string): string {
+  const payerName = resolveSelectedPayerName(store, selectedPayerId);
+  const label = payerName ?? (companyName.trim() === APP_TITLE ? undefined : companyName);
+  if (label === undefined || label.trim().length === 0) return APP_TITLE;
+  return `${label} — ${APP_TITLE}`;
+}
+
 function renderRecipientRows(store: EformsStore): string {
   if (store.recipients.length === 0) {
     return '<tr><td colspan="5" class="muted">No recipients loaded yet.</td></tr>';
@@ -57,7 +78,7 @@ function renderExports(store: EformsStore): string {
 }
 
 /** Render the Flagship Sovereign eForms dashboard HTML. */
-export function renderDashboardHtml(store: EformsStore, companyName = 'Sovereign eForms'): string {
+export function renderDashboardHtml(store: EformsStore, companyName = 'Sovereign eForms', selectedPayerId?: string): string {
   const taxYear = store.settings.taxYear;
   const irisReport = runPreflight(store, taxYear, 'iris');
   const efw2Report = runPreflight(store, taxYear, 'efw2');
@@ -65,7 +86,7 @@ export function renderDashboardHtml(store: EformsStore, companyName = 'Sovereign
     '<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<script>${THEME_BOOT_SCRIPT}</script>`,
-    `<title>Sovereign eForms — ${escapeHtml(companyName)}</title><style>${renderStylesheet()}</style></head><body>`,
+    `<title>${escapeHtml(dashboardTitle(store, companyName, selectedPayerId))}</title><style>${renderStylesheet()}</style></head><body>`,
     renderTopbar(`${companyName} · Tax Year ${taxYear} · Loopback-Only · Zero Telemetry`),
     '<main>',
     renderCards(store),
