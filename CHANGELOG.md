@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Strict payer/recipient identity validation: USPS state/territory/military codes, US ZIP/ZIP+4, foreign addresses with ISO country codes, canonical TIN format/type checks, and fail-closed unknown form types.
+- Filing-safety: unknown CLI flags and commands exit non-zero; CSV/JSON import rejects silent TIN/W-9/form-type coercion, missing required fields, and negative amounts.
+- Persist recipient `entityType` and 1099-NEC `paymentCategory` so C/S-corp reportability exemptions apply to stored records.
+- IRIS XML export excludes non-reportable 1099-NEC/MISC forms by default and reports `skippedNonReportableCount`; `includeNonReportable: true` force-includes them.
+- IRS SMF027: TestCd `T` requires a `000`-prefixed issuer TIN; production filings use TestCd `P`.
 - IRS Pub 5718 IRIS A2A XML: replaced custom tags with the official `IRTransmission` envelope, year-pinned schema packages (TY2025 v3.1 / TY2026 v1.2) and ATS `SchemaVersionNum` 5.0.7, Original/Correction/Replacement packaging, Form 1096 control sheet, and a fail-closed structural validator. Local checks are not live IRS ATS/XSD certification (**CPA REVIEW ITEM**).
 - Spec C Suite 5 reportability: TY2025 $600 vs TY2026 $2,000 1099-NEC/MISC floors, backup-withholding override, 1099-MISC Box 10 remaining $600 in TY2026, and C/S-corp attorney/medical exceptions (**CPA REVIEW ITEM**).
 - Local Web UI page title no longer duplicates the app name: it renders `<title>Sovereign eForms</title>` when no payer is selected, and `<title><Payer Name> — Sovereign eForms</title>` when a payer is selected (the only stored payer, or an explicit `?payerId=` selection). Payer names are HTML-escaped.

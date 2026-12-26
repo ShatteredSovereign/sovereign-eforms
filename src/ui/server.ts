@@ -64,7 +64,7 @@ function handleCopyRoute(res: ServerResponse, store: EformsStore, formId: string
 function handleExportRoute(res: ServerResponse, store: EformsStore, path: string, url: URL): void {
   const taxYear: TaxYear = store.settings.taxYear;
   if (path === '/api/export/iris') {
-    const out = exportIrisXml(store, taxYear);
+    const out = exportIrisXml(store, taxYear, { testCd: 'P' });
     send(res, HTTP_OK, 'application/xml; charset=utf-8', out.xml);
     return;
   }

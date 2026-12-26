@@ -23,7 +23,7 @@ function miniStore(overrides?: { phone?: string; name?: string; street?: string;
   upsertPayer(store, {
     id: 'p1',
     legalName: overrides?.name ?? 'Safe Co LLC',
-    tin: '72-1234567',
+    tin: '00-0123456',
     address: { street: overrides?.street ?? '100 Ryan St', city: 'Lake Charles', state: 'LA', zip: '70601' },
     irisTcc: overrides?.tcc ?? 'A1B2C',
     ...(overrides?.phone !== undefined ? { phone: overrides.phone } : { phone: '3375550100' }),
@@ -95,7 +95,7 @@ describe('IRIS adversarial and hostile-input guards', () => {
 
   it('rejects prior-year original export without phone and keeps 2025 PriorYearDataInd', () => {
     const store = createEmptyStore(2025);
-    upsertPayer(store, { id: 'p1', legalName: 'Prior Co', tin: '72-1234567', address: { street: '1 St', city: 'LC', state: 'LA', zip: '70601' }, irisTcc: 'A1B2C', phone: '3375550100', cfsfEnabled: false });
+    upsertPayer(store, { id: 'p1', legalName: 'Prior Co', tin: '00-0123456', address: { street: '1 St', city: 'LC', state: 'LA', zip: '70601' }, irisTcc: 'A1B2C', phone: '3375550100', cfsfEnabled: false });
     upsertRecipient(store, { id: 'r1', legalName: 'Pat Rec', tin: '123-45-6789', tinType: 'SSN', address: { street: '2 St', city: 'LC', state: 'LA', zip: '70601' }, w9Status: 'verified' });
     recordForm(store, { id: 'f1', taxYear: 2025, payerId: 'p1', recipientId: 'r1', payload: { formType: '1099-NEC', nonemployeeCompCents: 100_000, federalTaxWithheldCents: 0, stateCode: 'TX' } });
     const out = exportIrisXml(store, 2025);

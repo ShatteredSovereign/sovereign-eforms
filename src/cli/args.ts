@@ -23,7 +23,9 @@ export function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
   const flags = new Map<string, string>();
   for (let i = 1; i < argv.length; i++) {
     const token = argv[i] ?? '';
-    if (!token.startsWith('--')) continue;
+    if (!token.startsWith('--')) {
+      fail('INVALID_INPUT', `Unexpected argument: ${token}`);
+    }
     const { value, advance } = readFlagValue(argv, i);
     flags.set(token.slice(2), value);
     i += advance;

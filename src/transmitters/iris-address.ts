@@ -1,11 +1,10 @@
 /**
  * IRS USAddress / MailingAddressGrp renderers for IRIS A2A XML.
- * Current store addresses are US-only; ForeignAddress is validator-supported.
+ * Foreign addresses fail closed; IRIS US filing requires USAddress.
  */
-import { fail, stripBidiAndControl } from '../core/index.ts';
-import type { PostalAddress } from '../domain/index.ts';
+import { assertStateCode, assertUsZipCode, fail, stripBidiAndControl } from '../core/index.ts';
+import { isForeignAddress, type PostalAddress } from '../domain/index.ts';
 import { xmlTag } from './iris-escape.ts';
-import { ZIP_PATTERN } from './iris-schema.ts';
 
 const STREET_MAX = 35;
 const CITY_MAX = 40;
@@ -25,19 +24,18 @@ function sanitizeCity(raw: string): string {
 }
 
 function sanitizeZip(raw: string): string {
-  const digits = stripBidiAndControl(raw).replaceAll(/\D/g, '');
-  if (!ZIP_PATTERN.test(digits)) fail('INVALID_INPUT', 'ZIPCd must be 5, 9, or 12 digits');
-  return digits;
+  return assertUsZipCode(raw, 'ZIPCd').replaceAll('-', '');
 }
 
 function sanitizeState(raw: string): string {
-  const st = stripBidiAndControl(raw).toUpperCase();
-  if (!/^[A-Z]{2}$/.test(st)) fail('INVALID_INPUT', 'StateAbbreviationCd must be a 2-letter code');
-  return st;
+  return assertStateCode(raw, 'StateAbbreviationCd');
 }
 
 /** Render MailingAddressGrp/USAddress from a stored PostalAddress. */
 export function renderUsMailingAddress(address: PostalAddress): string {
+  if (isForeignAddress(address)) {
+    fail('ADDRESS_INVALID', 'IRIS USAddress export requires a US mailing address');
+  }
   return [
     '<MailingAddressGrp><USAddress>',
     xmlTag('AddressLine1Txt', sanitizeStreet(address.street)),

@@ -91,7 +91,7 @@ for (let i = 1; i <= 500; i++) {
 }
 
 const tIris0 = performance.now();
-const iris = exportIrisXml(store, 2026);
+const iris = exportIrisXml(store, 2026, { testCd: 'P' });
 const tIrisMs = performance.now() - tIris0;
 assert.equal(iris.manifest.formCount, 1000);
 assert.deepEqual(iris.manifest.cfsfStates, ['LA']);

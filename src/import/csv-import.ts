@@ -3,20 +3,27 @@
  */
 import { fail, parseCsv, parseMoneyToCents, type TaxYear } from '../core/index.ts';
 import {
+  assertEntityType,
+  assertFormType,
+  assertPaymentCategory,
   recordForm,
   upsertRecipient,
   type EformsStore,
   type Form1099NecPayload,
-  type FormW2Payload,
+  type FormPayload,
   type TinType,
   type W9Status,
 } from '../domain/index.ts';
+import { buildW2Payload, cell, optionalMoney, requireCell, requiredMoney } from './csv-w2.ts';
 
 /** Summary returned after CSV import. */
 export interface CsvImportSummary {
   readonly recipientsImported: number;
   readonly formsImported: number;
 }
+
+const TIN_TYPES: ReadonlySet<string> = new Set(['EIN', 'SSN', 'ITIN']);
+const W9_STATUSES: ReadonlySet<string> = new Set(['verified', 'pending', 'missing', 'tin_mismatch']);
 
 function buildHeaderIndex(header: readonly string[]): ReadonlyMap<string, number> {
   const map = new Map<string, number>();
@@ -26,63 +33,47 @@ function buildHeaderIndex(header: readonly string[]): ReadonlyMap<string, number
   return map;
 }
 
-function cell(row: readonly string[], idx: ReadonlyMap<string, number>, key: string): string {
-  const pos = idx.get(key);
-  return pos === undefined ? '' : (row[pos] ?? '').trim();
-}
-
-function moneyCell(row: readonly string[], idx: ReadonlyMap<string, number>, key: string, fallbackKey?: string): number {
-  const primary = cell(row, idx, key);
-  if (primary.length > 0) return parseMoneyToCents(primary);
-  const secondary = fallbackKey !== undefined ? cell(row, idx, fallbackKey) : '';
-  return parseMoneyToCents(secondary.length > 0 ? secondary : '0');
-}
-
 function parseTinType(raw: string): TinType {
   const up = raw.toUpperCase();
-  return up === 'EIN' || up === 'SSN' || up === 'ITIN' ? up : 'SSN';
+  if (!TIN_TYPES.has(up)) fail('TIN_INVALID', `Unsupported tin_type: ${raw} (supported: EIN, SSN, ITIN)`);
+  return up as TinType;
 }
 
 function parseW9Status(raw: string): W9Status {
   const low = raw.toLowerCase();
-  return low === 'verified' || low === 'pending' || low === 'missing' || low === 'tin_mismatch' ? low : 'pending';
+  if (!W9_STATUSES.has(low)) fail('INVALID_INPUT', `Unsupported w9_status: ${raw}`);
+  return low as W9Status;
 }
 
-function buildW2Payload(row: readonly string[], idx: ReadonlyMap<string, number>): FormW2Payload {
-  const wages = moneyCell(row, idx, 'wages');
-  const stateCode = cell(row, idx, 'state_code');
-  const stateTax = cell(row, idx, 'state_tax');
+function csvAddress(row: readonly string[], idx: ReadonlyMap<string, number>) {
+  const country = cell(row, idx, 'country');
   return {
-    formType: 'W-2',
-    wagesTipsOtherCents: wages,
-    federalIncomeTaxWithheldCents: moneyCell(row, idx, 'fed_tax'),
-    socialSecurityWagesCents: moneyCell(row, idx, 'ss_wages', 'wages'),
-    socialSecurityTaxWithheldCents: moneyCell(row, idx, 'ss_tax'),
-    medicareWagesCents: moneyCell(row, idx, 'medicare_wages', 'wages'),
-    medicareTaxWithheldCents: moneyCell(row, idx, 'medicare_tax'),
-    socialSecurityTipsCents: 0,
-    allocatedTipsCents: 0,
-    dependentCareBenefitsCents: 0,
-    nonqualifiedPlansCents: 0,
-    box12: [],
-    statutoryEmployee: false,
-    retirementPlan: false,
-    thirdPartySickPay: false,
-    ...(stateCode.length > 0 ? { stateCode, stateWagesCents: wages } : {}),
-    ...(stateTax.length > 0 ? { stateIncomeTaxCents: parseMoneyToCents(stateTax) } : {}),
+    street: requireCell(row, idx, 'street'),
+    city: requireCell(row, idx, 'city'),
+    state: requireCell(row, idx, 'state'),
+    zip: requireCell(row, idx, 'zip'),
+    ...(country.length > 0 ? { country } : {}),
   };
 }
 
 function buildNecPayload(row: readonly string[], idx: ReadonlyMap<string, number>): Form1099NecPayload {
   const stateCode = cell(row, idx, 'state_code');
   const stateTax = cell(row, idx, 'state_tax');
+  const paymentCategory = assertPaymentCategory(cell(row, idx, 'payment_category') || undefined);
   return {
     formType: '1099-NEC',
-    nonemployeeCompCents: moneyCell(row, idx, 'amount'),
-    federalTaxWithheldCents: moneyCell(row, idx, 'fed_tax'),
+    nonemployeeCompCents: requiredMoney(row, idx, 'amount'),
+    federalTaxWithheldCents: optionalMoney(row, idx, 'fed_tax'),
     ...(stateCode.length > 0 ? { stateCode } : {}),
     ...(stateTax.length > 0 ? { stateTaxWithheldCents: parseMoneyToCents(stateTax) } : {}),
+    ...(paymentCategory !== undefined ? { paymentCategory } : {}),
   };
+}
+
+function payloadFor(formType: FormPayload['formType'], row: readonly string[], idx: ReadonlyMap<string, number>): FormPayload {
+  if (formType === 'W-2') return buildW2Payload(row, idx);
+  if (formType === '1099-NEC') return buildNecPayload(row, idx);
+  fail('UNSUPPORTED_FORM_TYPE', `CSV import supports 1099-NEC and W-2 only, got ${formType}`);
 }
 
 function importSingleRow(
@@ -90,25 +81,27 @@ function importSingleRow(
   ctx: { payerId: string; taxYear: TaxYear; idx: ReadonlyMap<string, number> },
   row: readonly string[],
 ): boolean {
-  const recipientId = cell(row, ctx.idx, 'recipient_id');
+  const recipientId = requireCell(row, ctx.idx, 'recipient_id');
+  const entityType = assertEntityType(cell(row, ctx.idx, 'entity_type') || undefined);
   upsertRecipient(store, {
     id: recipientId,
-    legalName: cell(row, ctx.idx, 'legal_name'),
-    tin: cell(row, ctx.idx, 'tin'),
-    tinType: parseTinType(cell(row, ctx.idx, 'tin_type')),
-    address: {
-      street: cell(row, ctx.idx, 'street'),
-      city: cell(row, ctx.idx, 'city'),
-      state: cell(row, ctx.idx, 'state'),
-      zip: cell(row, ctx.idx, 'zip'),
-    },
-    w9Status: parseW9Status(cell(row, ctx.idx, 'w9_status')),
+    legalName: requireCell(row, ctx.idx, 'legal_name'),
+    tin: requireCell(row, ctx.idx, 'tin'),
+    tinType: parseTinType(requireCell(row, ctx.idx, 'tin_type')),
+    address: csvAddress(row, ctx.idx),
+    w9Status: parseW9Status(requireCell(row, ctx.idx, 'w9_status')),
+    ...(entityType !== undefined ? { entityType } : {}),
   });
   const formId = cell(row, ctx.idx, 'form_id');
   if (formId.length === 0) return false;
-  const formType = (cell(row, ctx.idx, 'form_type') || '1099-NEC').toUpperCase();
-  const payload = formType === 'W-2' ? buildW2Payload(row, ctx.idx) : buildNecPayload(row, ctx.idx);
-  recordForm(store, { id: formId, taxYear: ctx.taxYear, payerId: ctx.payerId, recipientId, payload });
+  const formType = assertFormType(requireCell(row, ctx.idx, 'form_type'));
+  recordForm(store, {
+    id: formId,
+    taxYear: ctx.taxYear,
+    payerId: ctx.payerId,
+    recipientId,
+    payload: payloadFor(formType, row, ctx.idx),
+  });
   return true;
 }
 

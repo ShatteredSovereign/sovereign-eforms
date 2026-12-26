@@ -16,12 +16,14 @@ export type FilingStatus = 'original' | 'corrected' | 'void';
 /** Supported IRS/SSA information return form types. */
 export type FormType = '1099-NEC' | '1099-MISC' | '1099-INT' | '1099-DIV' | '1099-R' | '1099-K' | '1098' | 'W-2';
 
-/** US mailing address for payers, recipients, and employees. */
+/** US or foreign mailing address for payers, recipients, and employees. */
 export interface PostalAddress {
   readonly street: string;
   readonly city: string;
   readonly state: string;
   readonly zip: string;
+  readonly country?: string;
+  readonly foreign?: boolean;
 }
 
 /** Filing entity (business or employer) issuing information returns. */

@@ -6,6 +6,10 @@ import { fail, stripBidiAndControl } from '../core/index.ts';
 import type { TinType, W9Status } from './types.ts';
 
 const NINE_DIGITS = /^\d{9}$/;
+const SSN_ITIN_FORMAT = /^(?:\d{9}|\d{3}-\d{2}-\d{4})$/;
+const EIN_FORMAT = /^(?:\d{9}|\d{2}-\d{7})$/;
+const ALL_ZEROS = '000000000';
+const IRS_TEST_TIN_PREFIX = '000';
 const MAX_VALID_SSN_AREA = 900;
 const ITIN_MIN_GROUP = 50;
 const INVALID_ITIN_GROUPS: ReadonlySet<number> = new Set([66, 89]);
@@ -71,9 +75,30 @@ function validateItinDigits(digits: string): string | undefined {
 }
 
 function validateEinDigits(digits: string): string | undefined {
+  if (digits.startsWith(IRS_TEST_TIN_PREFIX)) return undefined;
   const prefix = digits.slice(0, EIN_PREFIX_LEN);
   if (INVALID_EIN_PREFIXES.has(prefix)) return `Invalid IRS EIN prefix: ${prefix}`;
   return undefined;
+}
+
+function formatPatternFor(tinType: TinType): RegExp {
+  return tinType === 'EIN' ? EIN_FORMAT : SSN_ITIN_FORMAT;
+}
+
+/** Accept 9 digits or canonical IRS hyphenation; reject other TIN spellings. */
+export function assertTinInputFormat(raw: string, tinType: TinType): string {
+  const cleaned = stripBidiAndControl(raw);
+  if (!formatPatternFor(tinType).test(cleaned)) {
+    fail('TIN_INVALID', `${tinType} must be 9 digits or canonical IRS hyphenation`);
+  }
+  const digits = cleaned.replaceAll('-', '');
+  if (digits === ALL_ZEROS) fail('TIN_INVALID', `${tinType} cannot be all zeros`);
+  return digits;
+}
+
+/** True when a 9-digit issuer TIN is an IRS SMF027 test TIN (`000` prefix). */
+export function isIrsTestIssuerTin(raw: string): boolean {
+  return normalizeTinDigits(raw).startsWith(IRS_TEST_TIN_PREFIX);
 }
 
 /** Validate an EIN, SSN, or ITIN without throwing. */
@@ -82,6 +107,9 @@ export function validateTin(raw: string, tinType: TinType): TinValidationResult 
   const masked = maskTin(digits, tinType);
   if (!NINE_DIGITS.test(digits)) {
     return { valid: false, digits, formatted: masked, masked, reason: 'TIN must be exactly 9 digits' };
+  }
+  if (digits === ALL_ZEROS) {
+    return { valid: false, digits, formatted: masked, masked, reason: 'TIN cannot be all zeros' };
   }
   const reason =
     tinType === 'EIN'

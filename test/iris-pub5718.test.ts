@@ -33,7 +33,7 @@ function seedStore() {
   upsertPayer(store, {
     id: 'p1',
     legalName: 'Bayou Services LLC',
-    tin: '72-1234567',
+    tin: '00-0123456',
     address: { street: '100 Ryan St', city: 'Lake Charles', state: 'LA', zip: '70601' },
     irisTcc: 'A1B2C',
     phone: '3375550100',
@@ -113,8 +113,8 @@ describe('Pub 5718 IRIS A2A XML envelope and form details', () => {
     assert.equal(out.form1096.sha256, out.manifest.sha256);
     assert.equal(out.form1096.byteSize, out.manifest.byteSize);
     assert.equal(out.form1096.totalsByFormType.length, 7);
-    assert.equal(out.form1096.payers[0]?.maskedTin, '**-***4567');
-    assert.ok(!JSON.stringify(out.form1096).includes('721234567'));
+    assert.equal(out.form1096.payers[0]?.maskedTin, '**-***3456');
+    assert.ok(!JSON.stringify(out.form1096).includes('000123456'));
     assert.equal(out.manifest.formCount, 7);
     assert.equal(out.manifest.payerCount, 1);
   });
@@ -149,7 +149,7 @@ describe('Pub 5718 IRIS A2A XML envelope and form details', () => {
     assert.ok(ty2026.xml.includes('<TotalIssuerFormCnt>'));
     assert.ok(ty2026.xml.includes('<TotalRecipientFormCnt>'));
     const store2025 = createEmptyStore(2025);
-    upsertPayer(store2025, { id: 'p1', legalName: 'Bayou Services LLC', tin: '72-1234567', address: { street: '100 Ryan St', city: 'Lake Charles', state: 'LA', zip: '70601' }, irisTcc: 'A1B2C', phone: '3375550100' });
+    upsertPayer(store2025, { id: 'p1', legalName: 'Bayou Services LLC', tin: '00-0123456', address: { street: '100 Ryan St', city: 'Lake Charles', state: 'LA', zip: '70601' }, irisTcc: 'A1B2C', phone: '3375550100' });
     upsertRecipient(store2025, { id: 'r1', legalName: 'Jane Contractor', tin: '123-45-6789', tinType: 'SSN', address: { street: '200 Oak Ave', city: 'Lake Charles', state: 'LA', zip: '70601' }, w9Status: 'verified' });
     recordForm(store2025, { id: 'f-nec', taxYear: 2025, payerId: 'p1', recipientId: 'r1', payload: { formType: '1099-NEC', nonemployeeCompCents: 80_000, federalTaxWithheldCents: 0 } });
     const ty2025 = exportIrisXml(store2025, 2025);
@@ -170,7 +170,7 @@ describe('Pub 5718 IRIS A2A XML envelope and form details', () => {
   it('S5-17 payer is IssuerDetail with TIN, TINSubmittedTypeCd, name, and MailingAddressGrp', () => {
     const out = exportIrisXml(seedAllForms(), 2026);
     const issuer = out.xml.slice(out.xml.indexOf('<IssuerDetail>'), out.xml.indexOf('</IssuerDetail>'));
-    assert.ok(issuer.includes('<TIN>721234567</TIN>'));
+    assert.ok(issuer.includes('<TIN>000123456</TIN>'));
     assert.ok(issuer.includes('<TINSubmittedTypeCd>BUSINESS_TIN</TINSubmittedTypeCd>'));
     assert.ok(issuer.includes('<BusinessName>') || issuer.includes('<PersonName>'));
     assert.ok(issuer.includes('<MailingAddressGrp>'));

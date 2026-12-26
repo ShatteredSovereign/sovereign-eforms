@@ -32,6 +32,7 @@ export interface IrisExportOptions {
   readonly zeroAmounts?: boolean;
   readonly includeVoidedAsZeroCorrection?: boolean;
   readonly reissueCorrectedAsOriginal?: boolean;
+  readonly includeNonReportable?: boolean;
 }
 
 /** Fully resolved export options with fail-closed defaults. */
@@ -49,4 +50,6 @@ export interface ResolvedIrisOptions {
   readonly zeroAmounts: boolean;
   readonly includeVoidedAsZeroCorrection: boolean;
   readonly reissueCorrectedAsOriginal: boolean;
+  readonly includeNonReportable: boolean;
+  readonly skippedNonReportableCount: number;
 }

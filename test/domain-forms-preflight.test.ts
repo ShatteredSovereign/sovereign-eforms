@@ -148,8 +148,8 @@ describe('TIN governance, W-9, forms lifecycle & fail-closed preflight', () => {
     const store = createEmptyStore(2026);
     assert.equal(runPreflight(store, 2026, 'all').ok, false);
 
-    upsertPayer(store, { id: 'p-bad', legalName: 'Bad Payer', tin: '00-0000000', address: { street: '1 St', city: 'LC', state: 'LA', zip: '70601' } });
-    upsertRecipient(store, { id: 'r-bad', legalName: 'Missing W9', tin: '666-00-0000', tinType: 'SSN', address: { street: '2 St', city: 'LC', state: 'LA', zip: '70601' }, w9Status: 'missing' });
+    store.payers.push({ id: 'p-bad', legalName: 'Bad Payer', tin: '000000000', tinType: 'EIN', address: { street: '1 St', city: 'LC', state: 'LA', zip: '70601' }, cfsfEnabled: true });
+    store.recipients.push({ id: 'r-bad', legalName: 'Missing W9', tin: '666000000', tinType: 'SSN', address: { street: '2 St', city: 'LC', state: 'LA', zip: '70601' }, w9Status: 'missing', backupWithholdingRequired: true });
     recordForm(store, { id: 'n1', taxYear: 2026, payerId: 'p-bad', recipientId: 'r-bad', payload: { formType: '1099-NEC', nonemployeeCompCents: 50_000, federalTaxWithheldCents: 0 } });
 
     const rep = runPreflight(store, 2026, 'iris');

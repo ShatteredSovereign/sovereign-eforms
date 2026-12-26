@@ -23,6 +23,8 @@ export interface AccountingApVendorRecord {
   readonly federalTaxWithheldCents: number;
   readonly stateCode?: string;
   readonly stateTaxWithheldCents?: number;
+  readonly entityType?: 'individual' | 'partnership' | 'llc-partnership' | 'c-corp' | 's-corp';
+  readonly paymentCategory?: 'general' | 'attorneys_fees';
 }
 
 /** Employee annual W-2 summary exported by sovereign-payroll. */
@@ -42,6 +44,32 @@ export interface PayrollW2BridgeRecord {
   readonly stateIncomeTaxCents?: number;
 }
 
+function importOneVendor(store: EformsStore, payerId: string, taxYear: TaxYear, v: AccountingApVendorRecord): void {
+  upsertRecipient(store, {
+    id: v.vendorId,
+    legalName: v.legalName,
+    tin: v.tin,
+    tinType: v.tinType,
+    address: v.address,
+    w9Status: v.w9Status,
+    ...(v.entityType !== undefined ? { entityType: v.entityType } : {}),
+  });
+  recordForm(store, {
+    id: `nec-${taxYear}-${v.vendorId}`,
+    taxYear,
+    payerId,
+    recipientId: v.vendorId,
+    payload: {
+      formType: '1099-NEC',
+      nonemployeeCompCents: v.nonemployeeCompCents,
+      federalTaxWithheldCents: v.federalTaxWithheldCents,
+      ...(v.stateCode !== undefined ? { stateCode: v.stateCode } : {}),
+      ...(v.stateTaxWithheldCents !== undefined ? { stateTaxWithheldCents: v.stateTaxWithheldCents } : {}),
+      ...(v.paymentCategory !== undefined ? { paymentCategory: v.paymentCategory } : {}),
+    },
+  });
+}
+
 /** Import AP vendor payments from sovereign-accounting into 1099-NEC records. */
 export function importAccountingApVendors(
   store: EformsStore,
@@ -51,27 +79,7 @@ export function importAccountingApVendors(
 ): number {
   let imported = 0;
   for (const v of vendors) {
-    upsertRecipient(store, {
-      id: v.vendorId,
-      legalName: v.legalName,
-      tin: v.tin,
-      tinType: v.tinType,
-      address: v.address,
-      w9Status: v.w9Status,
-    });
-    recordForm(store, {
-      id: `nec-${taxYear}-${v.vendorId}`,
-      taxYear,
-      payerId,
-      recipientId: v.vendorId,
-      payload: {
-        formType: '1099-NEC',
-        nonemployeeCompCents: v.nonemployeeCompCents,
-        federalTaxWithheldCents: v.federalTaxWithheldCents,
-        ...(v.stateCode !== undefined ? { stateCode: v.stateCode } : {}),
-        ...(v.stateTaxWithheldCents !== undefined ? { stateTaxWithheldCents: v.stateTaxWithheldCents } : {}),
-      },
-    });
+    importOneVendor(store, payerId, taxYear, v);
     imported++;
   }
   return imported;

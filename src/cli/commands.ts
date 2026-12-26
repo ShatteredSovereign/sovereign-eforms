@@ -2,7 +2,7 @@
  * Standalone CLI command handlers for sovereign-eforms (sef).
  * Never leaks raw TINs to stdout; writes filing artifacts atomically to disk.
  */
-import { assertTaxYear, readBoundedUtf8, TAX_YEAR_2026, writeJsonAtomic, writeTextAtomic, type TaxYear } from '../core/index.ts';
+import { assertTaxYear, EformsError, readBoundedUtf8, TAX_YEAR_2026, writeJsonAtomic, writeTextAtomic, type TaxYear } from '../core/index.ts';
 import {
   initStore,
   loadStore,
@@ -16,6 +16,13 @@ import { resolveModuleDataDir } from '../module-contract/index.ts';
 import { exportEfw2, exportIrisXml } from '../transmitters/index.ts';
 import { startEformsServer } from '../ui/index.ts';
 import { requireFlag } from './args.ts';
+import { assertEnumFlag } from './flags.ts';
+
+const CHANNELS: ReadonlySet<string> = new Set(['all', 'iris', 'efw2']);
+const IRIS_TYPES: ReadonlySet<string> = new Set(['O', 'C', 'R']);
+const IRIS_TESTS: ReadonlySet<string> = new Set(['T', 'P']);
+const IRIS_CORRECTIONS: ReadonlySet<string> = new Set(['type1', 'type2']);
+const MAX_PORT = 65_535;
 
 function resolveDataDir(flags: ReadonlyMap<string, string>): string {
   const base = flags.get('data-dir') ?? '.sovereign-eforms';
@@ -51,6 +58,7 @@ export function cmdPayer(flags: ReadonlyMap<string, string>): unknown {
       city: requireFlag(flags, 'city'),
       state: requireFlag(flags, 'state'),
       zip: requireFlag(flags, 'zip'),
+      ...(flags.has('country') ? { country: requireFlag(flags, 'country') } : {}),
     },
     ...(tcc !== undefined ? { irisTcc: tcc } : {}),
     ...(bso !== undefined ? { bsoUserId: bso } : {}),
@@ -74,15 +82,15 @@ export function cmdImportCsv(flags: ReadonlyMap<string, string>): unknown {
 export function cmdPreflight(flags: ReadonlyMap<string, string>): unknown {
   const dir = resolveDataDir(flags);
   const store = loadStore(dir);
-  const rawCh = flags.get('channel') ?? 'all';
+  const rawCh = assertEnumFlag(flags.get('channel') ?? 'all', CHANNELS, 'channel') ?? 'all';
   const channel = rawCh === 'iris' || rawCh === 'efw2' ? rawCh : 'all';
   return runPreflight(store, resolveYear(flags, store.settings.taxYear), channel);
 }
 
 function irisTypeFlags(flags: ReadonlyMap<string, string>): Pick<NonNullable<Parameters<typeof exportIrisXml>[2]>, 'transmissionTypeCd' | 'testCd' | 'correctionKind'> {
-  const type = flags.get('type');
-  const test = flags.get('test');
-  const kind = flags.get('correction');
+  const type = assertEnumFlag(flags.get('type'), IRIS_TYPES, 'type');
+  const test = assertEnumFlag(flags.get('test'), IRIS_TESTS, 'test');
+  const kind = assertEnumFlag(flags.get('correction'), IRIS_CORRECTIONS, 'correction');
   return {
     ...(type === 'O' || type === 'C' || type === 'R' ? { transmissionTypeCd: type } : {}),
     ...(test === 'T' || test === 'P' ? { testCd: test } : {}),
@@ -97,6 +105,7 @@ function irisCliOptions(flags: ReadonlyMap<string, string>): NonNullable<Paramet
     ...irisTypeFlags(flags),
     ...(receipt !== undefined ? { originalReceiptId: receipt } : {}),
     ...(phone !== undefined ? { contactPhone: phone } : {}),
+    ...(flags.get('include-non-reportable') === 'true' ? { includeNonReportable: true } : {}),
   };
 }
 
@@ -127,6 +136,9 @@ export function cmdExportEfw2(flags: ReadonlyMap<string, string>): unknown {
 export async function cmdUi(flags: ReadonlyMap<string, string>): Promise<unknown> {
   const dir = resolveDataDir(flags);
   const port = Number(flags.get('port') ?? '0');
-  const { url } = await startEformsServer({ dataDir: dir, port: Number.isSafeInteger(port) ? port : 0 });
+  if (!Number.isSafeInteger(port) || port < 0 || port > MAX_PORT) {
+    throw new EformsError('INVALID_INPUT', 'Invalid --port: expected an integer 0..65535'); // fail-closed CLI port
+  }
+  const { url } = await startEformsServer({ dataDir: dir, port });
   return { url, bind: '127.0.0.1' };
 }

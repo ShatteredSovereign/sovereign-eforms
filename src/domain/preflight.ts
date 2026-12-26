@@ -3,61 +3,20 @@
  */
 import { fail, type TaxYear } from '../core/index.ts';
 import { getActiveForms } from './forms.ts';
+import { checkPayer, checkRecipient } from './preflight-party.ts';
 import { evaluateFormReportability } from './reportability.ts';
 import { getTaxYearRules } from './tax-year-rules.ts';
-import { requiresBackupWithholding, validateTin } from './tin.ts';
 import type {
   EformsStore,
   FilingRecord,
   FormW2Payload,
-  PayerRecord,
   PreflightIssue,
   PreflightReport,
-  RecipientRecord,
 } from './types.ts';
 
-const IRIS_TCC_PATTERN = /^[A-Z0-9]{5}$/;
 const BPS_SCALE = 10_000;
 const HALF_BPS = 5_000;
 const TAX_TOLERANCE_CENTS = 200;
-
-function checkPayer(payer: PayerRecord, channel: 'iris' | 'efw2' | 'all', blockers: PreflightIssue[]): void {
-  const ein = validateTin(payer.tin, 'EIN');
-  if (!ein.valid) {
-    blockers.push({ severity: 'blocker', code: 'PAYER_EIN_INVALID', entityId: payer.id, message: `Invalid payer EIN: ${ein.reason ?? 'invalid'}` });
-  }
-  if (payer.legalName.trim().length === 0) {
-    blockers.push({ severity: 'blocker', code: 'PAYER_NAME_MISSING', entityId: payer.id, message: 'Payer legal name is required' });
-  }
-  if (channel !== 'efw2') {
-    const tcc = (payer.irisTcc ?? '').trim().toUpperCase();
-    if (!IRIS_TCC_PATTERN.test(tcc)) {
-      blockers.push({ severity: 'blocker', code: 'PAYER_TCC_INVALID', entityId: payer.id, message: 'Valid 5-character IRS IRIS TCC is required for 1099/1098 transmission' });
-    }
-  }
-}
-
-function checkRecipient(
-  rec: RecipientRecord,
-  blockers: PreflightIssue[],
-  warnings: PreflightIssue[],
-): void {
-  const tin = validateTin(rec.tin, rec.tinType);
-  if (!tin.valid) {
-    blockers.push({ severity: 'blocker', code: 'RECIPIENT_TIN_INVALID', entityId: rec.id, message: `Invalid recipient ${rec.tinType} (${tin.masked}): ${tin.reason ?? 'invalid'}` });
-  }
-  if (rec.legalName.trim().length === 0) {
-    blockers.push({ severity: 'blocker', code: 'RECIPIENT_NAME_MISSING', entityId: rec.id, message: 'Recipient legal name is required' });
-  }
-  if (requiresBackupWithholding(rec.w9Status, tin.valid)) {
-    warnings.push({
-      severity: 'warning',
-      code: 'BACKUP_WITHHOLDING_24PCT',
-      entityId: rec.id,
-      message: `W-9 status is "${rec.w9Status}": 24% IRC §3406 backup withholding applies`,
-    });
-  }
-}
 
 function checkW2Rules(form: FilingRecord, p: FormW2Payload, warnings: PreflightIssue[]): void {
   const rules = getTaxYearRules(form.taxYear);
@@ -105,32 +64,32 @@ function checkFormSpecifics(store: EformsStore, form: FilingRecord, warnings: Pr
   });
 }
 
+interface PreflightSink {
+  readonly blockers: PreflightIssue[];
+  readonly warnings: PreflightIssue[];
+}
+
 function inspectFormPayer(
   store: EformsStore,
   payerId: string,
   channel: 'iris' | 'efw2' | 'all',
-  blockers: PreflightIssue[],
+  sink: PreflightSink,
 ): void {
   const payer = store.payers.find((p) => p.id === payerId);
   if (payer === undefined) {
-    blockers.push({ severity: 'blocker', code: 'PAYER_MISSING', entityId: payerId, message: 'Referenced payer missing' });
+    sink.blockers.push({ severity: 'blocker', code: 'PAYER_MISSING', entityId: payerId, message: 'Referenced payer missing' });
     return;
   }
-  checkPayer(payer, channel, blockers);
+  checkPayer(payer, channel, sink.blockers, sink.warnings);
 }
 
-function inspectFormRecipient(
-  store: EformsStore,
-  recipientId: string,
-  blockers: PreflightIssue[],
-  warnings: PreflightIssue[],
-): void {
+function inspectFormRecipient(store: EformsStore, recipientId: string, sink: PreflightSink): void {
   const rec = store.recipients.find((r) => r.id === recipientId);
   if (rec === undefined) {
-    blockers.push({ severity: 'blocker', code: 'RECIPIENT_MISSING', entityId: recipientId, message: 'Referenced recipient missing' });
+    sink.blockers.push({ severity: 'blocker', code: 'RECIPIENT_MISSING', entityId: recipientId, message: 'Referenced recipient missing' });
     return;
   }
-  checkRecipient(rec, blockers, warnings);
+  checkRecipient(rec, sink.blockers, sink.warnings);
 }
 
 /** Run fail-closed preflight validation across payers, recipients, and active forms. */
@@ -140,26 +99,25 @@ export function runPreflight(
   channel: 'iris' | 'efw2' | 'all' = 'all',
 ): PreflightReport {
   const forms = getActiveForms(store, taxYear, channel);
-  const blockers: PreflightIssue[] = [];
-  const warnings: PreflightIssue[] = [];
+  const sink: PreflightSink = { blockers: [], warnings: [] };
   const seenPayers = new Set<string>();
   const seenRecipients = new Set<string>();
 
   if (forms.length === 0) {
-    blockers.push({ severity: 'blocker', code: 'NO_ACTIVE_FORMS', entityId: 'batch', message: `No active ${channel} forms found for tax year ${taxYear}` });
+    sink.blockers.push({ severity: 'blocker', code: 'NO_ACTIVE_FORMS', entityId: 'batch', message: `No active ${channel} forms found for tax year ${taxYear}` });
   }
   for (const form of forms) {
     if (!seenPayers.has(form.payerId)) {
       seenPayers.add(form.payerId);
-      inspectFormPayer(store, form.payerId, channel, blockers);
+      inspectFormPayer(store, form.payerId, channel, sink);
     }
     if (!seenRecipients.has(form.recipientId)) {
       seenRecipients.add(form.recipientId);
-      inspectFormRecipient(store, form.recipientId, blockers, warnings);
+      inspectFormRecipient(store, form.recipientId, sink);
     }
-    checkFormSpecifics(store, form, warnings);
+    checkFormSpecifics(store, form, sink.warnings);
   }
-  return { ok: blockers.length === 0, taxYear, channel, formCount: forms.length, blockers, warnings };
+  return { ok: sink.blockers.length === 0, taxYear, channel, formCount: forms.length, blockers: sink.blockers, warnings: sink.warnings };
 }
 
 /** Assert that preflight passes with zero blockers before allowing any IRS/SSA export. */

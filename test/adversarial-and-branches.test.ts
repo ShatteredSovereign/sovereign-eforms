@@ -50,7 +50,7 @@ describe('adversarial edge cases & branch coverage', () => {
       assert.throws(() => correctForm(s, 'f1', 'f1', { formType: '1099-NEC', nonemployeeCompCents: 200_000, federalTaxWithheldCents: 0 }), EformsError);
 
       // Export IRIS with cfsfEnabled = false (exercises CFSFInd = 0)
-      const iris = exportIrisXml(s, 2025);
+      const iris = exportIrisXml(s, 2025, { testCd: 'P' });
       assert.ok(iris.xml.includes('<CFSFElectionInd>0</CFSFElectionInd>'));
       assert.deepEqual(iris.manifest.cfsfStates, []);
     } finally {
@@ -79,8 +79,8 @@ describe('adversarial edge cases & branch coverage', () => {
     upsertPayer(s, { id: 'p1', legalName: 'Co', tin: '81-2345678', address: { street: '1 St', city: 'LC', state: 'LA', zip: '70601' }, irisTcc: 'A1B2C' });
     const csv = [
       'recipient_id,legal_name,tin,tin_type,street,city,state,zip,w9_status,form_id,form_type,amount,wages,fed_tax,ss_wages,ss_tax,medicare_wages,medicare_tax',
-      'v1,No Form Vendor,123-45-6789,UNKNOWN,10 Main,LC,LA,70601,UNKNOWN,,1099-NEC,,,,,,,',
-      'v2,Simple NEC,912-70-1234,ITIN,11 Main,LC,LA,70601,verified,n-simple,,2500.00,,,,,,',
+      'v1,No Form Vendor,123-45-6789,SSN,10 Main,LC,LA,70601,pending,,1099-NEC,,,,,,,',
+      'v2,Simple NEC,912-70-1234,ITIN,11 Main,LC,LA,70601,verified,n-simple,1099-NEC,2500.00,,,,,,',
       'e1,No State W2,234-56-7890,SSN,12 Main,LC,LA,70601,verified,w-simple,W-2,,40000.00,4000.00,40000.00,2480.00,40000.00,580.00',
     ].join('\n');
     const res = importFormsCsv(s, 'p1', 2026, csv);
@@ -135,7 +135,8 @@ describe('adversarial edge cases & branch coverage', () => {
 
     const parsedEmpty = parseCliArgs([]);
     assert.equal(parsedEmpty.command, 'help');
-    const parsedBool = parseCliArgs(['preflight', 'ignored', '--flag-only', '--channel', 'iris']);
+    assert.throws(() => parseCliArgs(['preflight', 'ignored', '--channel', 'iris']), EformsError);
+    const parsedBool = parseCliArgs(['preflight', '--flag-only', '--channel', 'iris']);
     assert.equal(parsedBool.flags.get('flag-only'), 'true');
     assert.equal(parsedBool.flags.get('channel'), 'iris');
 

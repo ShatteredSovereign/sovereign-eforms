@@ -16,6 +16,7 @@ import {
   cmdPreflight,
   cmdUi,
 } from './commands.ts';
+import { assertCommandFlags, assertMetaCommandFlags } from './flags.ts';
 import { maybeEmitBuildAgeHint } from './update-notice.ts';
 import { BILLING_HELP, SUPPORT_INFO_HELP, trySupportOrBillingCommand } from './support-info-cli.ts';
 
@@ -27,10 +28,10 @@ const HELP_TEXT = [
   `sovereign-eforms (sef) v${CLI_VERSION} — Local-first 1099 / 1098 / W-2 / W-3 & IRS IRIS / SSA EFW2 CLI`,
   'Commands:',
   '  init         --data-dir <dir> [--year 2025|2026]',
-  '  payer        --data-dir <dir> --id <id> --name <name> --ein <ein> --street <s> --city <c> --state <st> --zip <z> [--tcc <5-char>] [--phone <digits>]',
+  '  payer        --data-dir <dir> --id <id> --name <name> --ein <ein> --street <s> --city <c> --state <st> --zip <z> [--country <cc>] [--tcc <5-char>] [--phone <digits>]',
   '  import-csv   --data-dir <dir> --payer <id> --file <path> [--year 2025|2026]',
   '  preflight    --data-dir <dir> [--year 2025|2026] [--channel all|iris|efw2]',
-  '  export-iris  --data-dir <dir> --out <file.xml> [--year 2025|2026] [--type O|C|R] [--test T|P] [--receipt <id>] [--phone <digits>]',
+  '  export-iris  --data-dir <dir> --out <file.xml> [--year 2025|2026] [--type O|C|R] [--test T|P] [--receipt <id>] [--phone <digits>] [--include-non-reportable]',
   '  export-efw2  --data-dir <dir> --payer <id> --out <file.efw2> [--year 2025|2026]',
   '  ui           --data-dir <dir> [--port <port>]',
   '  check-update (manual, zero telemetry)',
@@ -85,6 +86,14 @@ async function executeHandler(
   }
 }
 
+function failCli(writeStderr: (text: string) => void, err: unknown): number {
+  const payload = err instanceof EformsError
+    ? { error: err.code, message: err.message }
+    : { error: 'UNKNOWN', message: err instanceof Error ? err.message : String(err) };
+  writeStderr(`${JSON.stringify(payload)}\n`);
+  return 1;
+}
+
 /** Run the CLI with explicit argv and output callbacks; returns process exit code. */
 export async function runCli(
   argv: readonly string[],
@@ -92,20 +101,43 @@ export async function runCli(
   writeStderr: (text: string) => void = (t) => { process.stderr.write(t); },
 ): Promise<number> {
   maybeEmitBuildAgeHint(process.stderr.isTTY, Boolean(process.env['CI']), writeStderr);
+  try {
+    if (argv[0] !== undefined) assertMetaCommandFlags(argv[0], argv);
+  } catch (err) {
+    return failCli(writeStderr, err);
+  }
   const metaOut = trySupportOrBillingCommand(argv, { appSlug: 'eforms', taxPackVersion: '2026.1' });
   if (metaOut !== null) {
     writeStdout(`${metaOut}\n`);
     return 0;
   }
+  try {
+    return await dispatchCli(argv, writeStdout, writeStderr);
+  } catch (err) {
+    return failCli(writeStderr, err);
+  }
+}
+
+async function dispatchCli(
+  argv: readonly string[],
+  writeStdout: (text: string) => void,
+  writeStderr: (text: string) => void,
+): Promise<number> {
   const { command, flags } = parseCliArgs(argv);
   if (isVersionRequest(command, flags)) {
     writeStdout(`${CLI_VERSION}\n`);
     return 0;
   }
   const handler = COMMANDS.get(command);
-  if (isHelpRequest(command, flags) || handler === undefined) {
+  if (isHelpRequest(command, flags)) {
+    assertCommandFlags(HELP_TOKENS.has(command) ? command : 'help', flags);
     writeStdout(formatHelp(flags.has('json')));
     return 0;
   }
+  if (handler === undefined) {
+    writeStderr(`${JSON.stringify({ error: 'INVALID_INPUT', message: `Unknown command: ${command}` })}\n`);
+    return 1;
+  }
+  assertCommandFlags(command, flags);
   return executeHandler(handler, flags, writeStdout, writeStderr);
 }

@@ -34,7 +34,7 @@ try {
   assert.equal(pre.ok, true);
 
   const irisOut = join(dir, 'iris.xml');
-  const irisRes = run(['export-iris', '--out', irisOut]);
+  const irisRes = run(['export-iris', '--out', irisOut, '--test', 'P']);
   assert.equal(irisRes.manifest.formCount, 1);
   assert.ok(readFileSync(irisOut, 'utf8').includes('<Form1099NECDetail>'));
   assert.ok(readFileSync(`${irisOut}.form1096.json`, 'utf8').includes('sovereign.form1096-summary.v1'));

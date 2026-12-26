@@ -46,11 +46,13 @@ function optionalResolved(options: IrisExportOptions): Pick<ResolvedIrisOptions,
   };
 }
 
-function defaultedFlags(options: IrisExportOptions, transmissionTypeCd: ResolvedIrisOptions['transmissionTypeCd'], correctionKind: ResolvedIrisOptions['correctionKind']): Pick<ResolvedIrisOptions, 'zeroAmounts' | 'includeVoidedAsZeroCorrection' | 'reissueCorrectedAsOriginal'> {
+function defaultedFlags(options: IrisExportOptions, transmissionTypeCd: ResolvedIrisOptions['transmissionTypeCd'], correctionKind: ResolvedIrisOptions['correctionKind']): Pick<ResolvedIrisOptions, 'zeroAmounts' | 'includeVoidedAsZeroCorrection' | 'reissueCorrectedAsOriginal' | 'includeNonReportable' | 'skippedNonReportableCount'> {
   return {
     zeroAmounts: options.zeroAmounts === true || correctionKind === 'type2',
     includeVoidedAsZeroCorrection: options.includeVoidedAsZeroCorrection ?? transmissionTypeCd === 'C',
     reissueCorrectedAsOriginal: options.reissueCorrectedAsOriginal === true,
+    includeNonReportable: options.includeNonReportable === true,
+    skippedNonReportableCount: 0,
   };
 }
 

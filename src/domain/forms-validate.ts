@@ -31,6 +31,7 @@ function validate1099Nec(p: Form1099NecPayload): void {
   assertNonNegativeCents(p.federalTaxWithheldCents, 'federalTaxWithheldCents');
   validateOptionalState(p.stateCode, p.stateTaxWithheldCents);
   if (p.stateIncomeCents !== undefined) assertNonNegativeCents(p.stateIncomeCents, 'stateIncomeCents');
+  if (p.paymentCategory !== undefined) assertPaymentCategory(p.paymentCategory);
 }
 
 function validate1099Misc(p: Form1099MiscPayload): void {
@@ -116,11 +117,38 @@ const VALIDATORS: ReadonlyMap<FormPayload['formType'], (p: FormPayload) => void>
   ['W-2', (p) => { validateW2(p as FormW2Payload); }],
 ]);
 
+const SUPPORTED_FORM_TYPES: ReadonlySet<string> = new Set([
+  '1099-NEC', '1099-MISC', '1099-INT', '1099-DIV', '1099-R', '1099-K', '1098', 'W-2',
+]);
+
+const PAYMENT_CATEGORIES: ReadonlySet<string> = new Set(['general', 'attorneys_fees']);
+
+/** Validate a supported IRS information-return form type. */
+export function assertFormType(raw: string): FormPayload['formType'] {
+  const cleaned = raw.trim().toUpperCase();
+  const normalized = cleaned === 'W2' ? 'W-2' : cleaned;
+  if (!SUPPORTED_FORM_TYPES.has(normalized)) {
+    fail('UNSUPPORTED_FORM_TYPE', `Unsupported formType: ${raw}. Supported: 1099-NEC, 1099-MISC, 1099-INT, 1099-DIV, 1099-R, 1099-K, 1098, W-2`);
+  }
+  return normalized as FormPayload['formType'];
+}
+
+/** Validate an optional 1099-NEC payment category. */
+export function assertPaymentCategory(raw: string | undefined): 'general' | 'attorneys_fees' | undefined {
+  if (raw === undefined || raw.trim().length === 0) return undefined;
+  const cleaned = raw.trim().toLowerCase().replaceAll('-', '_');
+  if (!PAYMENT_CATEGORIES.has(cleaned)) {
+    fail('INVALID_INPUT', `Unsupported paymentCategory: ${raw} (supported: general, attorneys_fees)`);
+  }
+  return cleaned as 'general' | 'attorneys_fees';
+}
+
 /** Validate any supported information return payload. */
 export function validateFormPayload(payload: FormPayload): void {
+  assertFormType(payload.formType);
   const validator = VALIDATORS.get(payload.formType);
   if (validator === undefined) {
-    fail('INVALID_INPUT', `Unsupported formType: ${String((payload as { formType: unknown }).formType)}`);
+    fail('UNSUPPORTED_FORM_TYPE', `Unsupported formType: ${String((payload as { formType: unknown }).formType)}. Supported: 1099-NEC, 1099-MISC, 1099-INT, 1099-DIV, 1099-R, 1099-K, 1098, W-2`);
   }
   validator(payload);
 }

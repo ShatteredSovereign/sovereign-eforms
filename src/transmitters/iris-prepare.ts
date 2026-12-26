@@ -8,7 +8,9 @@ import { groupIrisSubmissions, type IrisSubmissionBucket } from './iris-group.ts
 import { assertTcc, buildUniqueTransmissionId } from './iris-ids.ts';
 import { normalizePhoneDigits } from './iris-party.ts';
 import type { ResolvedIrisOptions } from './iris-options.ts';
+import { partitionReportableForms } from './iris-reportable.ts';
 import { selectIrisForms } from './iris-select-forms.ts';
+import { assertSmf027TestTins } from './iris-smf027.ts';
 
 /** Prepared IRIS transmission inputs after fail-closed selection. */
 export interface IrisPreparedExport {
@@ -20,6 +22,7 @@ export interface IrisPreparedExport {
   readonly utid: string;
   readonly buckets: IrisSubmissionBucket[];
   readonly ctx: IrisRenderCtx;
+  readonly skippedNonReportableCount: number;
 }
 
 function transmitterOf(store: EformsStore, forms: readonly FilingRecord[]): PayerRecord {
@@ -33,7 +36,15 @@ function transmitterOf(store: EformsStore, forms: readonly FilingRecord[]): Paye
 
 /** Select records and build deterministic transmission identity for resolved options. */
 export function prepareIrisExport(store: EformsStore, taxYear: TaxYear, resolved: ResolvedIrisOptions): IrisPreparedExport {
-  const forms = selectIrisForms(store, resolved);
+  const selected = selectIrisForms(store, resolved);
+  const partitioned = resolved.transmissionTypeCd === 'C'
+    ? { included: selected, skippedNonReportableCount: 0 }
+    : partitionReportableForms(store, selected, resolved.includeNonReportable);
+  if (partitioned.included.length === 0) {
+    fail('PREFLIGHT_BLOCKED', `No reportable IRIS forms available (${partitioned.skippedNonReportableCount} non-reportable form(s) skipped)`);
+  }
+  const forms = partitioned.included;
+  assertSmf027TestTins(store, forms, resolved.testCd);
   const transmitter = transmitterOf(store, forms);
   const tcc = assertTcc(transmitter.irisTcc ?? '');
   const phone = normalizePhoneDigits(resolved.contactPhone ?? transmitter.phone, 'transmitter phone');
@@ -45,5 +56,15 @@ export function prepareIrisExport(store: EformsStore, taxYear: TaxYear, resolved
     cfsfStates,
   };
   const utid = buildUniqueTransmissionId(tcc, `${taxYear}|${tcc}|${resolved.transmissionTypeCd}|${forms.map((f) => f.id).join(',')}`);
-  return { resolved, forms, transmitter, tcc, phone, utid, buckets: groupIrisSubmissions(forms), ctx };
+  return {
+    resolved: { ...resolved, skippedNonReportableCount: partitioned.skippedNonReportableCount },
+    forms,
+    transmitter,
+    tcc,
+    phone,
+    utid,
+    buckets: groupIrisSubmissions(forms),
+    ctx,
+    skippedNonReportableCount: partitioned.skippedNonReportableCount,
+  };
 }
