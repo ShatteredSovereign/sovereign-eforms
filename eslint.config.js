@@ -17,7 +17,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/core/money.ts', 'src/domain/forms.ts', 'src/domain/preflight.ts', 'src/transmitters/iris-xml.ts', 'src/transmitters/efw2.ts'],
+    files: ['src/core/money.ts', 'src/domain/forms.ts', 'src/domain/preflight.ts', 'src/domain/reportability.ts', 'src/transmitters/iris-xml.ts', 'src/transmitters/iris-money.ts', 'src/transmitters/iris-forms-a.ts', 'src/transmitters/iris-forms-b.ts', 'src/transmitters/iris-totals.ts', 'src/transmitters/efw2.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',

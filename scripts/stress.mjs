@@ -21,6 +21,7 @@ upsertPayer(store, {
   tin: '72-9876543',
   address: { street: '500 Lakeshore Dr', city: 'Lake Charles', state: 'LA', zip: '70601' },
   irisTcc: 'Z9Y8X',
+  phone: '3375550199',
   stateEmployerId: 'LA-998877',
 });
 

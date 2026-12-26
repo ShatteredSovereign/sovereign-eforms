@@ -17,7 +17,7 @@ try {
 
   const run = (args) => JSON.parse(execFileSync(process.execPath, ['dist/cli/bin.js', ...args, '--data-dir', dir], { encoding: 'utf8' }));
   run(['init', '--year', '2026']);
-  run(['payer', '--id', 'p1', '--name', 'Bayou Services LLC', '--ein', '72-1234567', '--street', '100 Ryan St', '--city', 'Lake Charles', '--state', 'LA', '--zip', '70601', '--tcc', 'A1B2C']);
+  run(['payer', '--id', 'p1', '--name', 'Bayou Services LLC', '--ein', '72-1234567', '--street', '100 Ryan St', '--city', 'Lake Charles', '--state', 'LA', '--zip', '70601', '--tcc', 'A1B2C', '--phone', '3375550100']);
 
   const csvPath = join(dir, 'batch.csv');
   writeFileSync(csvPath, [
@@ -36,7 +36,8 @@ try {
   const irisOut = join(dir, 'iris.xml');
   const irisRes = run(['export-iris', '--out', irisOut]);
   assert.equal(irisRes.manifest.formCount, 1);
-  assert.ok(readFileSync(irisOut, 'utf8').includes('<Form1099NEC>'));
+  assert.ok(readFileSync(irisOut, 'utf8').includes('<Form1099NECDetail>'));
+  assert.ok(readFileSync(`${irisOut}.form1096.json`, 'utf8').includes('sovereign.form1096-summary.v1'));
 
   const efw2Out = join(dir, 'w2.efw2');
   const efw2Res = run(['export-efw2', '--payer', 'p1', '--out', efw2Out]);

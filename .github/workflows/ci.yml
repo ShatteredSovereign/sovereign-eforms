@@ -22,6 +22,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Install xmllint on Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxml2-utils
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint

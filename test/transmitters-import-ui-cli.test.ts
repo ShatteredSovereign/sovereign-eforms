@@ -33,6 +33,7 @@ function buildFullStore() {
     tin: '81-2345678',
     address: { street: '100 Ryan St', city: 'Lake Charles', state: 'LA', zip: '70601' },
     irisTcc: 'A1B2C',
+    phone: '337-555-0100',
     stateEmployerId: 'LA-777',
   });
   upsertRecipient(store, {
@@ -88,11 +89,14 @@ describe('transmitters, importers, calibrated copies, Web UI & CLI', () => {
     assert.equal(run1.manifest.sha256, run2.manifest.sha256);
     assert.equal(run1.manifest.formCount, 7);
     assert.deepEqual(run1.manifest.cfsfStates, ['LA']);
-    assert.ok(run1.xml.includes('Infinite &amp; Co &lt;LLC&gt;'));
-    assert.ok(run1.xml.includes('Jane O&apos;Connor'));
+    assert.ok(run1.xml.includes('Infinite &amp; Co LLC'));
+    assert.ok(run1.xml.includes('<PersonLastNm>OConnor</PersonLastNm>'));
     assert.ok(!run1.xml.includes('\u202E'));
-    assert.ok(run1.xml.includes('<CFSFStateCd>22</CFSFStateCd>'));
-    assert.ok(run1.xml.includes('<Form1098>'));
+    assert.ok(run1.xml.includes('<CFSFElectionStateCd>LA</CFSFElectionStateCd>'));
+    assert.ok(run1.xml.includes('<Form1098Detail>'));
+    assert.ok(run1.xml.includes('xmlns="urn:us:gov:treasury:irs:ir"'));
+    assert.equal(run1.form1096.formCount, 7);
+    assert.ok(!JSON.stringify(run1.form1096).includes('812345678'));
   });
 
   it('exports exact 512-byte SSA EFW2 records (RA, RE, RW, RS, RT, RF) balanced to W-3', () => {
@@ -224,7 +228,7 @@ describe('transmitters, importers, calibrated copies, Web UI & CLI', () => {
       assert.equal(await runCli(['help'], (s) => out.push(s), (s) => err.push(s)), 0);
       assert.equal(await runCli(['feedback'], (s) => out.push(s), (s) => err.push(s)), 0);
       assert.equal(await runCli(['init', '--data-dir', dir, '--year', '2026'], (s) => out.push(s), (s) => err.push(s)), 0);
-      assert.equal(await runCli(['payer', '--data-dir', dir, '--id', 'p1', '--name', 'CLI Co', '--ein', '81-2345678', '--street', '1 St', '--city', 'LC', '--state', 'LA', '--zip', '70601', '--tcc', 'A1B2C'], (s) => out.push(s), (s) => err.push(s)), 0);
+      assert.equal(await runCli(['payer', '--data-dir', dir, '--id', 'p1', '--name', 'CLI Co', '--ein', '81-2345678', '--street', '1 St', '--city', 'LC', '--state', 'LA', '--zip', '70601', '--tcc', 'A1B2C', '--phone', '3375550100'], (s) => out.push(s), (s) => err.push(s)), 0);
       assert.ok(!out.join('').includes('812345678'));
       const csvFile = join(dir, 'in.csv');
       writeFileSync(csvFile, 'recipient_id,legal_name,tin,tin_type,street,city,state,zip,w9_status,form_id,form_type,amount,wages,fed_tax,state_code\nr1,Jane,123-45-6789,SSN,2 St,LC,LA,70601,verified,n1,1099-NEC,3000.00,0,0,LA\ne1,Bob,234-56-7890,SSN,3 St,LC,LA,70601,verified,w1,W-2,0,50000.00,5000.00,LA\n');

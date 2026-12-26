@@ -9,6 +9,8 @@ export interface TaxYearRuleSet {
   readonly necDefaultThresholdCents: number;
   readonly miscGeneralThresholdCents: number;
   readonly miscRoyaltyThresholdCents: number;
+  readonly miscMedicalThresholdCents: number;
+  readonly miscAttorneyGrossProceedsThresholdCents: number;
   readonly intDivThresholdCents: number;
   readonly form1098ThresholdCents: number;
   readonly socialSecurityWageBaseCents: number;
@@ -26,6 +28,8 @@ const TAX_YEAR_RULES: ReadonlyMap<TaxYear, TaxYearRuleSet> = new Map([
       necDefaultThresholdCents: 60_000,
       miscGeneralThresholdCents: 60_000,
       miscRoyaltyThresholdCents: 1_000,
+      miscMedicalThresholdCents: 60_000,
+      miscAttorneyGrossProceedsThresholdCents: 60_000,
       intDivThresholdCents: 1_000,
       form1098ThresholdCents: 60_000,
       socialSecurityWageBaseCents: 17_610_000,
@@ -42,6 +46,8 @@ const TAX_YEAR_RULES: ReadonlyMap<TaxYear, TaxYearRuleSet> = new Map([
       necDefaultThresholdCents: 200_000,
       miscGeneralThresholdCents: 200_000,
       miscRoyaltyThresholdCents: 1_000,
+      miscMedicalThresholdCents: 200_000,
+      miscAttorneyGrossProceedsThresholdCents: 60_000,
       intDivThresholdCents: 1_000,
       form1098ThresholdCents: 60_000,
       socialSecurityWageBaseCents: 18_450_000,
