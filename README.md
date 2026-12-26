@@ -11,7 +11,7 @@ Standalone local-first **1099 / 1098 / W-2 / W-3 information returns**, **W-9 & 
   - **IRS IRIS XML** (`exportIrisXml`): XML-escaped, bidi/injection-safe submission XML with Combined Federal/State Filing (CF/SF) indicators and SHA-256 manifest.
   - **SSA EFW2** (`exportEfw2`): Exact 512-byte fixed-width records (`RA`, `RE`, `RW`, `RS`, `RT`, `RF`) verified for 512-char line length and balanced W-3 totals.
 - **Importers & Sovereign Suite Bridges**: Formula-injection-safe CSV import for QuickBooks/Sage exports, plus direct JSON bridge adapters for `sovereign-accounting` AP vendors and `sovereign-payroll` W-2 summaries.
-- **Standalone CLI (`sef`) & Loopback-Only Dark-Obsidian Web UI**: `127.0.0.1` server with the 4-pointed Sovereign Crown emblem, W-9 governance board, preflight panel, 1-click export links, and X/Y mm printer-calibrated Copy B / Copy 2 HTML rendering.
+- **Standalone CLI (`sef`) & Loopback-Only Flagship Web UI**: `127.0.0.1` server with the 4-pointed Sovereign Crown emblem, Dark Obsidian default + Crisp Paper-Light toggle (`localStorage`), `Ctrl+K` quick jump, a persistent **Replay Tutorial** button with an interactive onboarding tour, a 1099/W-2 batch review table, a printer calibration panel, W-9 governance board, preflight panel, 1-click export links, and X/Y mm printer-calibrated Copy B / Copy 2 HTML rendering.
 
 ## Quick Start
 

@@ -1,5 +1,5 @@
 /**
- * Sovereign eForms local UI branding: obsidian/deep-purple/gold/emerald palette
+ * Sovereign eForms local UI branding: Dark Obsidian + Crisp Paper-Light Flagship tokens
  * and the original 4-pointed Sovereign Crown emblem.
  */
 
@@ -12,6 +12,41 @@ export const SOVEREIGN_PALETTE = {
   emerald: '#10B981',
   textPrimary: '#F4F4F8',
   textMuted: '#A1A1B5',
+} as const;
+
+export const SOVEREIGN_DARK_TOKENS = {
+  bgCanvas: '#0C0C10',
+  bgSurface: '#13131A',
+  bgSubtle: '#1B1626',
+  bgNav: '#09090D',
+  border: '#241B35',
+  borderStrong: '#3B2667',
+  inkPrimary: '#F3F1F8',
+  inkSecondary: '#CFC9DC',
+  inkMuted: '#948CA8',
+  accent: '#C9A24B',
+  gold: '#D4AF37',
+  emerald: '#2E9E6B',
+  emeraldSoft: '#102B20',
+  danger: '#E0525E',
+} as const;
+
+/** Crisp Paper-Light theme tokens (shared Sovereign Flagship Design System). */
+export const SOVEREIGN_LIGHT_TOKENS = {
+  bgCanvas: '#F6F5F1',
+  bgSurface: '#FFFFFF',
+  bgSubtle: '#EFECE4',
+  bgNav: '#FAF9F6',
+  border: '#DFD9CB',
+  borderStrong: '#B9AC8F',
+  inkPrimary: '#16141F',
+  inkSecondary: '#3C374C',
+  inkMuted: '#6D667F',
+  accent: '#8C6718',
+  gold: '#A37B20',
+  emerald: '#157A4B',
+  emeraldSoft: '#E3F5EC',
+  danger: '#C23442',
 } as const;
 
 /** Escape HTML special characters to prevent XSS in local UI rendering. */
