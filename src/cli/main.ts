@@ -14,6 +14,7 @@ import {
   cmdUi,
 } from './commands.ts';
 import { maybeEmitBuildAgeHint } from './update-notice.ts';
+import { isSupportInfoRequest, renderSupportInfoCommand, SUPPORT_INFO_HELP } from './support-info-cli.ts';
 
 const HELP_TEXT = [
   'sovereign-eforms (sef) — Local-first 1099 / 1098 / W-2 / W-3 & IRS IRIS / SSA EFW2 CLI',
@@ -27,6 +28,7 @@ const HELP_TEXT = [
   '  ui           --data-dir <dir> [--port <port>]',
   '  check-update (manual, zero telemetry)',
   '  feedback     (print GitHub repository, star & issue links)',
+  SUPPORT_INFO_HELP,
   'Flags: --json (structured JSON output, default) | Feedback & issues: https://github.com/ShatteredSovereign/sovereign-eforms/issues',
 ].join('\n');
 
@@ -55,6 +57,10 @@ export async function runCli(
   writeStderr: (text: string) => void = (t) => { process.stderr.write(t); },
 ): Promise<number> {
   maybeEmitBuildAgeHint(process.stderr.isTTY, Boolean(process.env['CI']), writeStderr);
+  if (isSupportInfoRequest(argv)) {
+    writeStdout(`${renderSupportInfoCommand(argv.slice(1), { taxPackVersion: '2026.1' })}\n`);
+    return 0;
+  }
   const { command, flags } = parseCliArgs(argv);
   try {
     const result = await dispatch(command, flags);

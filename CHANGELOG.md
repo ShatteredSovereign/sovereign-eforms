@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Zero-PII Support Info: `support-info [--json] [--license-file <path> --public-key-file <path>]` prints app, exact package version, short build SHA, tax/rules pack version, entitlement tier, license type, entitled-through date, and OS/arch/Node only. The local Web UI gains a collapsed **Support Info** panel with **Copy Support Info** and an `mailto:support@infinitesystems.org` link carrying only that header. No telemetry, no network calls.
+- Offline Ed25519 license entitlement support (`src/support/licensing.ts`): verifies `SOV1.<payload>.<signature>` keys and reads `license_type`, `entitled_through`, and `snapshot_branch`; `isVersionEntitled(releaseDate, releaseSemver, entitlement)` allows releases dated on or before `entitled_through` plus critical patches on the same `major.minor` branch. The account email inside a signed key is never copied into Support Info.
 - Flagship Design System upgrade for the loopback-only Web UI: Crisp Paper-Light theme toggle alongside the Dark Obsidian default (persisted in `localStorage`, applied before first paint), `tabular-nums`, `Ctrl+K` / `Cmd+K` quick-jump palette, and a persistent **Replay Tutorial** button.
 - Replayable interactive onboarding tutorial covering W-9/TIN preflight, 1099-NEC/W-2 batch entry, fail-closed preflight, IRS IRIS XML and 512-byte SSA EFW2 export, and X/Y mm printer calibration.
 - New dashboard panels: 1099/1098/W-2 batch review table with per-form Copy B links (capped at 50 rows with an explicit truncation note) and a Printer Calibration panel that opens a recipient copy with validated X/Y mm offsets (clamped to ±50 mm). TINs remain masked.
