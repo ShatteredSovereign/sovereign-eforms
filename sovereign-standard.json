@@ -1,0 +1,24 @@
+{
+  "quality": {
+    "coreModules": [
+      "src/core/errors.ts",
+      "src/core/money.ts",
+      "src/core/csv.ts",
+      "src/core/validate.ts",
+      "src/module-contract/rbac.ts",
+      "src/domain/tin.ts",
+      "src/domain/forms.ts",
+      "src/domain/preflight.ts",
+      "src/transmitters/iris-xml.ts",
+      "src/transmitters/efw2.ts"
+    ],
+    "cliFiles": [
+      "src/cli/bin.ts",
+      "src/cli/main.ts",
+      "src/cli/args.ts",
+      "src/cli/commands.ts",
+      "src/cli/check-update.ts",
+      "src/cli/update-notice.ts"
+    ]
+  }
+}

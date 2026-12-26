@@ -1,0 +1,29 @@
+/**
+ * Typed error hierarchy for sovereign-eforms.
+ */
+
+export type EformsErrorCode =
+  | 'INVALID_INPUT'
+  | 'NOT_FOUND'
+  | 'PREFLIGHT_BLOCKED'
+  | 'TIN_INVALID'
+  | 'FS_SECURITY'
+  | 'STORAGE_CORRUPT'
+  | 'UNAUTHORIZED'
+  | 'INVARIANT_VIOLATION';
+
+/** Structured error thrown across sovereign-eforms domain, transmitter, and storage layers. */
+export class EformsError extends Error {
+  public readonly code: EformsErrorCode;
+
+  public constructor(code: EformsErrorCode, message: string) {
+    super(message);
+    this.name = 'EformsError';
+    this.code = code;
+  }
+}
+
+/** Throw a typed EformsError. */
+export function fail(code: EformsErrorCode, message: string): never {
+  throw new EformsError(code, message);
+}

@@ -1,0 +1,11 @@
+# Architecture
+
+`sovereign-eforms` is structured into seven clean layers with zero circular imports and zero runtime dependencies:
+
+- `src/core/`: Exact integer-cent money arithmetic, strict validators, bidi/control sanitization, formula-safe CSV parser/encoder, and hardened atomic filesystem I/O.
+- `src/module-contract/`: `sovereign.module.v1` manifest (`sovereign.eforms.v1`), non-destructive `eforms/` directory resolver, and RBAC rules.
+- `src/domain/`: Payer/recipient store, EIN/SSN/ITIN validation & masking, W-9 & IRC §3406 backup withholding flags, Tax Year 2025/2026 rules, 1099/1098/W-2/W-3 form lifecycle (original/corrected/void), fail-closed pre-filing gate, and hash-chained audit log.
+- `src/transmitters/`: Deterministic IRS IRIS XML exporter (with CF/SF indicators and SHA-256 manifest) and exact 512-byte fixed-width SSA EFW2 exporter (`RA`, `RE`, `RW`, `RS`, `RT`, `RF`).
+- `src/import/`: Formula-injection-safe CSV importer for QuickBooks/Sage exports, plus JSON bridge adapters for `sovereign-accounting` AP vendors and `sovereign-payroll` W-2 summaries.
+- `src/ui/`: Sovereign dark-obsidian Web UI with 4-pointed Crown SVG emblem, calibrated Copy B/Copy 2 printable HTML renderer (X/Y mm offsets), and loopback-only `127.0.0.1` HTTP server.
+- `src/cli/`: Standalone `sef` CLI, offline >90-day build-age hint, and manual zero-telemetry `check-update`.

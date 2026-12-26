@@ -1,0 +1,40 @@
+# sovereign-eforms
+
+Standalone local-first **1099 / 1098 / W-2 / W-3 information returns**, **W-9 & TIN governance**, **IRS IRIS XML**, and **SSA EFW2** engine with `sovereign.module.v1` (`sovereign.eforms.v1`) bolt-in for `sovereign-accounting`. Built with **Grok Build** (zero runtime dependencies, zero telemetry).
+
+## Features
+
+- **Payer, Recipient & W-9 / TIN Governance**: Exact integer-cent arithmetic, strict EIN/SSN/ITIN format validation + automatic masking (`***-**-1234` / `**-***8133`), W-9 status tracking (`verified | pending | missing | tin_mismatch`), and **24% IRC §3406 Backup Withholding** flags.
+- **Tax Year 2025 & 2026 Forms Engine**: Typed support for **1099-NEC** (configurable per-year threshold including 2026 OBBBA default), **1099-MISC**, **1099-INT**, **1099-DIV**, **1099-R**, **1099-K**, **1098**, and **W-2 / W-3** (Social Security wage base, Medicare & Additional Medicare checks, Box 12 codes, State wages including Louisiana). Original, Corrected, and Void lifecycle with SHA-256 hash-chained audit log.
+- **Fail-Closed Pre-Filing Gate**: Blocks IRS IRIS XML and SSA EFW2 export if any payer EIN, IRIS TCC, legal name, or recipient TIN is missing or invalid.
+- **Deterministic Transmitters**:
+  - **IRS IRIS XML** (`exportIrisXml`): XML-escaped, bidi/injection-safe submission XML with Combined Federal/State Filing (CF/SF) indicators and SHA-256 manifest.
+  - **SSA EFW2** (`exportEfw2`): Exact 512-byte fixed-width records (`RA`, `RE`, `RW`, `RS`, `RT`, `RF`) verified for 512-char line length and balanced W-3 totals.
+- **Importers & Sovereign Suite Bridges**: Formula-injection-safe CSV import for QuickBooks/Sage exports, plus direct JSON bridge adapters for `sovereign-accounting` AP vendors and `sovereign-payroll` W-2 summaries.
+- **Standalone CLI (`sef`) & Loopback-Only Dark-Obsidian Web UI**: `127.0.0.1` server with the 4-pointed Sovereign Crown emblem, W-9 governance board, preflight panel, 1-click export links, and X/Y mm printer-calibrated Copy B / Copy 2 HTML rendering.
+
+## Quick Start
+
+```bash
+npm install
+npm run verify
+```
+
+```bash
+sef init --data-dir ./my-firm --year 2026
+sef payer --data-dir ./my-firm --id p1 --name "Infinite Systems LLC" --ein 81-2345678 --street "100 Main St" --city "Lake Charles" --state LA --zip 70601 --tcc A1B2C
+sef import-csv --data-dir ./my-firm --payer p1 --file ./vendors.csv
+sef preflight --data-dir ./my-firm --channel all
+sef export-iris --data-dir ./my-firm --out ./iris-2026.xml
+sef export-efw2 --data-dir ./my-firm --payer p1 --out ./w2-2026.efw2
+```
+
+## Honest Limits & Scope
+
+- Generates deterministic, upload-ready IRS IRIS XML and SSA EFW2 files offline (zero network calls); actual transmission still requires your own free IRS IRIS TCC or SSA BSO login.
+- Does not perform live IRS TIN Matching API calls (offline format + W-9 governance only).
+- Does not transmit state-only direct-upload formats outside CF/SF and EFW2 `RS` records.
+
+## License
+
+MIT — Copyright (c) 2026 Tyler Tolbert / Infinite Systems LLC.

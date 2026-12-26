@@ -1,0 +1,41 @@
+/**
+ * Domain layer barrel export.
+ */
+export type * from './types.ts';
+export {
+  formatTin,
+  maskTin,
+  normalizeTinDigits,
+  requiresBackupWithholding,
+  sanitizeLogText,
+  validateTin,
+  type TinValidationResult,
+} from './tin.ts';
+export {
+  CFSF_STATE_CODES,
+  getCfsfStateNumericCode,
+  getTaxYearRules,
+  resolveNecThresholdCents,
+  type TaxYearRuleSet,
+} from './tax-year-rules.ts';
+export { appendAudit, verifyAuditChain } from './audit.ts';
+export { validateFormPayload } from './forms-validate.ts';
+export {
+  buildW3Summary,
+  correctForm,
+  getActiveForms,
+  recordForm,
+  voidForm,
+  type RecordFormInput,
+} from './forms.ts';
+export { assertPreflightPassed, runPreflight } from './preflight.ts';
+export {
+  createEmptyStore,
+  initStore,
+  loadStore,
+  saveStore,
+  upsertPayer,
+  upsertRecipient,
+  type UpsertPayerInput,
+  type UpsertRecipientInput,
+} from './store.ts';

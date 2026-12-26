@@ -1,0 +1,8 @@
+# sovereign-eforms
+
+> Standalone local-first 1099, 1098, W-2/W-3, W-9/TIN governance, IRS IRIS XML & SSA EFW2 information returns engine with `sovereign.module.v1` (`sovereign.eforms.v1`) bolt-in for `sovereign-accounting`. Built with Grok Build.
+
+- Entrypoints: `sovereign-eforms`, `sovereign-eforms/module`, `sovereign-eforms/ui`
+- CLI binary: `sef` (`sovereign-eforms`)
+- Contracts: `sovereign.module.v1`, `sovereign.eforms.v1`
+- License: MIT
