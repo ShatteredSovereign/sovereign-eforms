@@ -205,9 +205,11 @@ describe('Pub 5718 IRIS A2A XML envelope and form details', () => {
     const xmlPath = join(dir, 'ty2026.xml');
     writeFileSync(xmlPath, ty2026.xml);
     const wellFormed = spawnSync('xmllint', ['--noout', xmlPath], { encoding: 'utf8' });
+    assert.equal(wellFormed.error, undefined, wellFormed.error?.message ?? 'xmllint is required for S5-21');
     assert.equal(wellFormed.status, 0, wellFormed.stderr);
     const xsd = fileURLToPath(new URL('./fixtures/iris-pub5718-local.xsd', import.meta.url));
     const schema = spawnSync('xmllint', ['--noout', '--schema', xsd, xmlPath], { encoding: 'utf8' });
+    assert.equal(schema.error, undefined, schema.error?.message ?? 'xmllint is required for S5-21');
     assert.equal(schema.status, 0, schema.stderr);
     assert.equal(validateIrisXml(ty2026.xml, ty2026.manifest.sha256).ok, true);
   });
