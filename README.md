@@ -2,6 +2,16 @@
 
 Standalone local-first **1099 / 1098 / W-2 / W-3 information returns**, **W-9 & TIN governance**, **IRS IRIS XML**, and **SSA EFW2** engine with `sovereign.module.v1` (`sovereign.eforms.v1`) bolt-in for `sovereign-accounting`. Built with **Grok Build** (zero runtime dependencies, zero telemetry).
 
+## Part of Infinite Systems
+
+This repository is the MIT source for Sovereign eForms, a desktop-first eForms module from Infinite Systems. The installed edition prepares information returns on your computer. Optional assistance uses **BYOK AI**: you bring your own API key for a major provider.
+
+- [Desktop product page](https://infinitesystems.org/products/eforms)
+- [Live interactive browser sandbox (no signup required)](https://infinitesystems.org/demo/eforms)
+- [Full CPA workflow sandbox](https://infinitesystems.org/demo/cpa-workflow)
+- [Scale x Module pricing](https://infinitesystems.org/pricing)
+- [Companion open-source packages](https://infinitesystems.org/open-source)
+
 ## Features
 
 - **Payer, Recipient & W-9 / TIN Governance**: Exact integer-cent arithmetic, strict EIN/SSN/ITIN format validation + automatic masking (`***-**-1234` / `**-***8133`), W-9 status tracking (`verified | pending | missing | tin_mismatch`), and **24% IRC §3406 Backup Withholding** flags.

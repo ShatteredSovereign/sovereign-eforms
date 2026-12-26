@@ -32,3 +32,18 @@ export {
   writeJsonAtomic,
   writeTextAtomic,
 } from './fs-atomic.ts';
+export {
+  decryptVaultPayload,
+  encryptVaultPayload,
+  isVaultEnvelope,
+  VAULT_ALG,
+  VAULT_ENVELOPE_FORMAT,
+  type VaultEnvelope,
+  type VaultKdf,
+  type VaultKeyMaterial,
+} from './vault-crypto.ts';
+export {
+  LOCAL_VAULT_KEY_FILENAME,
+  resolveVaultKey,
+  type VaultKeyOptions,
+} from './vault-key.ts';
