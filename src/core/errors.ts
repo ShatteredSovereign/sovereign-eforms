@@ -14,7 +14,8 @@ export type EformsErrorCode =
   | 'VAULT_KEY_REQUIRED'
   | 'VAULT_KEY_INVALID'
   | 'VAULT_KEY_PERMISSIONS'
-  | 'VAULT_DECRYPT_FAILED';
+  | 'VAULT_DECRYPT_FAILED'
+  | 'VAULT_KEY_LOCATION';
 
 /** Structured error thrown across sovereign-eforms domain, transmitter, and storage layers. */
 export class EformsError extends Error {

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
   createEmptyStore,
@@ -13,7 +13,6 @@ import {
   initStore,
   isVaultEnvelope,
   loadStore,
-  LOCAL_VAULT_KEY_FILENAME,
   migrateStoreToEncrypted,
   redactStoreForDisplay,
   resolveVaultKey,
@@ -152,7 +151,9 @@ describe('vault-crypto AES-256-GCM authenticated encryption and eforms store at-
       saveStore(dir, store);
 
       const storeFile = join(dir, 'store.json');
-      const keyFile = join(dir, LOCAL_VAULT_KEY_FILENAME);
+      const keyDir = process.env['SOVEREIGN_KEY_DIR'] ?? join(process.env['XDG_CONFIG_HOME'] ?? join(process.env['HOME'] ?? '', '.config'), 'sovereign-suite', 'keys');
+      const digest = createHash('sha256').update('sovereign-eforms\0' + realpathSync(dir), 'utf8').digest('hex');
+      const keyFile = join(keyDir, 'sovereign-eforms-' + digest.slice(0, 16) + '.key');
       const rawDisk = readFileSync(storeFile, 'utf8');
 
       assert.ok(!rawDisk.includes(payerEin), 'raw payer EIN must not appear on disk');
@@ -213,7 +214,7 @@ describe('vault-crypto AES-256-GCM authenticated encryption and eforms store at-
         },
       );
 
-      const badKeyPath = join(dir, 'bad.key');
+      const badKeyPath = join(dir, '..', basename(dir) + '-bad.key');
       writeFileSync(badKeyPath, 'not-valid-hex\n', { mode: 0o600 });
       assert.throws(
         () => resolveVaultKey(dir, { keyFilePath: badKeyPath }, 'read'),
@@ -221,7 +222,7 @@ describe('vault-crypto AES-256-GCM authenticated encryption and eforms store at-
       );
 
       if (process.platform !== 'win32') {
-        const looseKeyPath = join(dir, 'loose.key');
+        const looseKeyPath = join(dir, '..', basename(dir) + '-loose.key');
         writeFileSync(looseKeyPath, randomBytes(32).toString('hex') + '\n', { mode: 0o600 });
         chmodSync(looseKeyPath, 0o644);
         assert.throws(
@@ -229,7 +230,7 @@ describe('vault-crypto AES-256-GCM authenticated encryption and eforms store at-
           (err: unknown) => err instanceof EformsError && err.code === 'VAULT_KEY_PERMISSIONS',
         );
 
-        const linkKeyPath = join(dir, 'link.key');
+        const linkKeyPath = join(dir, '..', basename(dir) + '-link.key');
         symlinkSync(badKeyPath, linkKeyPath);
         assert.throws(
           () => resolveVaultKey(dir, { keyFilePath: linkKeyPath }, 'read'),
