@@ -8,19 +8,25 @@ import {
   assertSafeId,
   assertStateCode,
   assertTaxYear,
+  decryptVaultPayload,
+  encryptVaultPayload,
   ensureSafeDir,
   fail,
+  isVaultEnvelope,
   parseJsonSafe,
   readBoundedUtf8,
+  resolveVaultKey,
   writeJsonAtomic,
   TAX_YEAR_2026,
   type TaxYear,
+  type VaultKeyOptions,
 } from '../core/index.ts';
 import { appendAudit } from './audit.ts';
 import { maskTin, normalizeTinDigits, requiresBackupWithholding, validateTin } from './tin.ts';
 import type { EformsStore, PayerRecord, PostalAddress, RecipientRecord, TinType, W9Status } from './types.ts';
 
 const STORE_FILENAME = 'store.json';
+export const EFORMS_STORE_AAD = 'sovereign-eforms:eforms-store:v1';
 const MAX_STREET_LEN = 120;
 const MAX_CITY_LEN = 60;
 const MAX_ZIP_LEN = 12;
@@ -48,34 +54,91 @@ export function createEmptyStore(taxYear: TaxYear = TAX_YEAR_2026): EformsStore 
   };
 }
 
-/** Initialize store.json atomically if absent and return the store. */
-export function initStore(dataDir: string, taxYear: TaxYear = TAX_YEAR_2026): EformsStore {
+function isStoreShape(value: unknown): value is EformsStore {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (value as { schemaVersion?: unknown }).schemaVersion === 1
+  );
+}
+
+function parseDecryptedStore(plaintext: string): EformsStore {
+  let parsed: unknown;
+  try {
+    parsed = parseJsonSafe(plaintext);
+  } catch {
+    fail('STORAGE_CORRUPT', 'Decrypted sovereign-eforms store is not valid JSON.');
+  }
+  if (!isStoreShape(parsed)) {
+    fail('STORAGE_CORRUPT', 'Invalid or unsupported sovereign-eforms store schema');
+  }
+  return parsed;
+}
+
+/** Initialize encrypted store.json atomically if absent and return the store. */
+export function initStore(
+  dataDir: string,
+  taxYear: TaxYear = TAX_YEAR_2026,
+  options?: VaultKeyOptions,
+): EformsStore {
   const path = storePath(dataDir);
   if (existsSync(path)) {
-    return loadStore(dataDir);
+    return loadStore(dataDir, options);
   }
   const store = createEmptyStore(taxYear);
   appendAudit(store, 'STORE_INIT', 'store', `Initialized sovereign-eforms store for tax year ${taxYear}`);
-  writeJsonAtomic(path, store);
+  saveStore(dataDir, store, options);
   return store;
 }
 
-/** Load and validate store.json from disk. */
-export function loadStore(dataDir: string): EformsStore {
+/** Load and validate store.json from disk (auto-migrating legacy plaintext to AES-256-GCM). */
+export function loadStore(dataDir: string, options?: VaultKeyOptions): EformsStore {
   const path = storePath(dataDir);
   if (!existsSync(path)) {
     fail('NOT_FOUND', `Store not initialized at ${path}. Run "sef init" first.`);
   }
   const parsed = parseJsonSafe(readBoundedUtf8(path));
-  if (typeof parsed !== 'object' || parsed === null || (parsed as { schemaVersion?: unknown }).schemaVersion !== 1) {
-    fail('STORAGE_CORRUPT', 'Invalid or unsupported sovereign-eforms store schema');
+  if (isVaultEnvelope(parsed)) {
+    const key = resolveVaultKey(dataDir, options, 'read');
+    return parseDecryptedStore(decryptVaultPayload(parsed, key, EFORMS_STORE_AAD));
   }
-  return parsed as EformsStore;
+  if (isStoreShape(parsed)) {
+    saveStore(dataDir, parsed, options);
+    return parsed;
+  }
+  fail('STORAGE_CORRUPT', 'Invalid or unsupported sovereign-eforms store schema');
 }
 
-/** Persist store atomically via temp-file + fsync + rename. */
-export function saveStore(dataDir: string, store: EformsStore): void {
-  writeJsonAtomic(storePath(dataDir), store);
+/** Persist store encrypted (AES-256-GCM) and atomically via temp-file + fsync + rename (0600). */
+export function saveStore(dataDir: string, store: EformsStore, options?: VaultKeyOptions): void {
+  const key = resolveVaultKey(dataDir, options, 'write');
+  const envelope = encryptVaultPayload(JSON.stringify(store), key, EFORMS_STORE_AAD);
+  writeJsonAtomic(storePath(dataDir), envelope);
+}
+
+/** Explicitly migrates a legacy plaintext store.json to AES-256-GCM encryption at rest. */
+export function migrateStoreToEncrypted(
+  dataDir: string,
+  options?: VaultKeyOptions,
+): { readonly migrated: boolean } {
+  const path = storePath(dataDir);
+  if (!existsSync(path)) return { migrated: false };
+  const parsed = parseJsonSafe(readBoundedUtf8(path));
+  if (isVaultEnvelope(parsed)) return { migrated: false };
+  if (!isStoreShape(parsed)) {
+    fail('STORAGE_CORRUPT', 'Invalid or unsupported sovereign-eforms store schema');
+  }
+  saveStore(dataDir, parsed, options);
+  return { migrated: true };
+}
+
+/** Returns a copy of the store with all payer and recipient TINs masked to last-4 only. */
+export function redactStoreForDisplay(store: EformsStore): EformsStore {
+  return {
+    ...store,
+    payers: store.payers.map((p) => ({ ...p, tin: maskTin(p.tin, 'EIN') })),
+    recipients: store.recipients.map((r) => ({ ...r, tin: maskTin(r.tin, r.tinType) })),
+  };
 }
 
 function sanitizeAddress(address: PostalAddress): PostalAddress {

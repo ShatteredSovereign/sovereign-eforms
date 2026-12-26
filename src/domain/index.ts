@@ -31,8 +31,11 @@ export {
 export { assertPreflightPassed, runPreflight } from './preflight.ts';
 export {
   createEmptyStore,
+  EFORMS_STORE_AAD,
   initStore,
   loadStore,
+  migrateStoreToEncrypted,
+  redactStoreForDisplay,
   saveStore,
   upsertPayer,
   upsertRecipient,

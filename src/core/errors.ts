@@ -10,7 +10,11 @@ export type EformsErrorCode =
   | 'FS_SECURITY'
   | 'STORAGE_CORRUPT'
   | 'UNAUTHORIZED'
-  | 'INVARIANT_VIOLATION';
+  | 'INVARIANT_VIOLATION'
+  | 'VAULT_KEY_REQUIRED'
+  | 'VAULT_KEY_INVALID'
+  | 'VAULT_KEY_PERMISSIONS'
+  | 'VAULT_DECRYPT_FAILED';
 
 /** Structured error thrown across sovereign-eforms domain, transmitter, and storage layers. */
 export class EformsError extends Error {
