@@ -78,7 +78,7 @@ function payloadFor(formType: FormPayload['formType'], row: readonly string[], i
 
 function importSingleRow(
   store: EformsStore,
-  ctx: { payerId: string; taxYear: TaxYear; idx: ReadonlyMap<string, number> },
+  ctx: { payerId: string; taxYear: TaxYear; idx: ReadonlyMap<string, number>; clientId?: string },
   row: readonly string[],
 ): boolean {
   const recipientId = requireCell(row, ctx.idx, 'recipient_id');
@@ -91,6 +91,7 @@ function importSingleRow(
     address: csvAddress(row, ctx.idx),
     w9Status: parseW9Status(requireCell(row, ctx.idx, 'w9_status')),
     ...(entityType !== undefined ? { entityType } : {}),
+    ...(ctx.clientId !== undefined ? { clientId: ctx.clientId } : {}),
   });
   const formId = cell(row, ctx.idx, 'form_id');
   if (formId.length === 0) return false;
@@ -117,7 +118,8 @@ export function importFormsCsv(
   if (header === undefined || rows.length < 2) {
     fail('INVALID_INPUT', 'CSV must include a header row and at least one data row');
   }
-  const ctx = { payerId, taxYear, idx: buildHeaderIndex(header) };
+  const clientId = store.payers.find((p) => p.id === payerId)?.clientId;
+  const ctx = { payerId, taxYear, idx: buildHeaderIndex(header), ...(clientId !== undefined ? { clientId } : {}) };
   let recipientsImported = 0;
   let formsImported = 0;
   for (let i = 1; i < rows.length; i++) {

@@ -4,6 +4,7 @@
  */
 import { assertTaxYear, EformsError, readBoundedUtf8, TAX_YEAR_2026, writeJsonAtomic, writeTextAtomic, type TaxYear } from '../core/index.ts';
 import {
+  bindPayerClient,
   initStore,
   loadStore,
   maskTin,
@@ -49,6 +50,8 @@ export function cmdPayer(flags: ReadonlyMap<string, string>): unknown {
   const tcc = flags.get('tcc');
   const bso = flags.get('bso');
   const phone = flags.get('phone');
+  const clientId = flags.get('client');
+  const engagementId = flags.get('engagement');
   const payer = upsertPayer(store, {
     id: requireFlag(flags, 'id'),
     legalName: requireFlag(flags, 'name'),
@@ -63,9 +66,17 @@ export function cmdPayer(flags: ReadonlyMap<string, string>): unknown {
     ...(tcc !== undefined ? { irisTcc: tcc } : {}),
     ...(bso !== undefined ? { bsoUserId: bso } : {}),
     ...(phone !== undefined ? { phone } : {}),
+    ...(clientId !== undefined ? { clientId } : {}),
+    ...(engagementId !== undefined ? { engagementId } : {}),
   });
   saveStore(dir, store);
-  return { id: payer.id, legalName: payer.legalName, maskedTin: maskTin(payer.tin, 'EIN'), cfsfEnabled: payer.cfsfEnabled };
+  return {
+    id: payer.id,
+    legalName: payer.legalName,
+    maskedTin: maskTin(payer.tin, 'EIN'),
+    cfsfEnabled: payer.cfsfEnabled,
+    ...(payer.clientId !== undefined ? { clientId: payer.clientId } : {}),
+  };
 }
 
 /** Import recipients and 1099-NEC / W-2 forms from a CSV file. */
@@ -73,7 +84,10 @@ export function cmdImportCsv(flags: ReadonlyMap<string, string>): unknown {
   const dir = resolveDataDir(flags);
   const store = loadStore(dir);
   const csvText = readBoundedUtf8(requireFlag(flags, 'file'));
-  const summary = importFormsCsv(store, requireFlag(flags, 'payer'), resolveYear(flags, store.settings.taxYear), csvText);
+  const payerId = requireFlag(flags, 'payer');
+  const clientId = flags.get('client');
+  if (clientId !== undefined) bindPayerClient(store, payerId, clientId);
+  const summary = importFormsCsv(store, payerId, resolveYear(flags, store.settings.taxYear), csvText);
   saveStore(dir, store);
   return summary;
 }

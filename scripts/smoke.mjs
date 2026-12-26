@@ -17,7 +17,7 @@ try {
 
   const run = (args) => JSON.parse(execFileSync(process.execPath, ['dist/cli/bin.js', ...args, '--data-dir', dir], { encoding: 'utf8' }));
   run(['init', '--year', '2026']);
-  run(['payer', '--id', 'p1', '--name', 'Bayou Services LLC', '--ein', '72-1234567', '--street', '100 Ryan St', '--city', 'Lake Charles', '--state', 'LA', '--zip', '70601', '--tcc', 'A1B2C', '--phone', '3375550100']);
+  run(['payer', '--id', 'p1', '--name', 'Bayou Services LLC', '--ein', '72-1234567', '--street', '100 Ryan St', '--city', 'Lake Charles', '--state', 'LA', '--zip', '70601', '--tcc', 'A1B2C', '--phone', '3375550100', '--client', 'client-smoke']);
 
   const csvPath = join(dir, 'batch.csv');
   writeFileSync(csvPath, [
@@ -26,7 +26,7 @@ try {
     'e1,John Employee,234-56-7890,SSN,300 Pine St,Lake Charles,LA,70601,verified,w2-1,W-2,0,85000.00,12000.00,85000.00,5270.00,85000.00,1232.50,LA,2550.00',
   ].join('\n'));
 
-  const imp = run(['import-csv', '--payer', 'p1', '--file', csvPath]);
+  const imp = run(['import-csv', '--payer', 'p1', '--file', csvPath, '--client', 'client-smoke']);
   assert.equal(imp.recipientsImported, 2);
   assert.equal(imp.formsImported, 2);
 
@@ -44,6 +44,15 @@ try {
   assert.equal(efw2Res.manifest.employeeCount, 1);
   const efw2Lines = readFileSync(efw2Out, 'utf8').split('\r\n').filter((l) => l.length > 0);
   for (const line of efw2Lines) assert.equal(line.length, EFW2_RECORD_LENGTH);
+
+  const rolled = run(['rollover', '--from-year', '2025', '--to-year', '2026', '--client', 'client-smoke']);
+  assert.equal(rolled.alreadyRolledOver, false);
+  const archiveDir = join(dir, 'client-binder');
+  const archived = run(['export-client-archive', '--client', 'client-smoke', '--out', archiveDir]);
+  const binder = readFileSync(archived.outPath, 'utf8');
+  assert.ok(binder.includes('sovereign.eforms.client-archive.v1'));
+  assert.ok(!binder.includes('721234567'));
+  assert.ok(!binder.includes('123456789'));
 
   const { server, url } = await startEformsServer({ dataDir: join(dir, 'eforms'), port: 0 });
   try {

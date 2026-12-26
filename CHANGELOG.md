@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- First-class client-file binding: optional `clientId` / `engagementId` on payers and filings, optional `clientId` on recipients, automatic filing inheritance from the payer, fail-closed conflict rejection, and client-scoped queries (`listClientFilings`, `listClientYears`).
+- Year-over-year client rollover (`rolloverClientYear` and `sef rollover`) carries party identity into the next tax year without mutating prior-year forms, records provenance, and is idempotent.
+- Additive store schema migration from `schemaVersion` 1 to 2, preserving prior-year forms and unknown `FilingRecord.payload` keys across annual IRS form-box updates.
+- Masked per-client YoY binder export (`exportClientEformsArchive` and `sef export-client-archive`) with W-3 / 1096 control totals, rollover provenance, and SHA-256 checksums.
 - Strict payer/recipient identity validation: USPS state/territory/military codes, US ZIP/ZIP+4, foreign addresses with ISO country codes, canonical TIN format/type checks, and fail-closed unknown form types.
 - Filing-safety: unknown CLI flags and commands exit non-zero; CSV/JSON import rejects silent TIN/W-9/form-type coercion, missing required fields, and negative amounts.
 - Persist recipient `entityType` and 1099-NEC `paymentCategory` so C/S-corp reportability exemptions apply to stored records.

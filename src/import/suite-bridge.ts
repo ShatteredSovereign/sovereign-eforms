@@ -25,6 +25,7 @@ export interface AccountingApVendorRecord {
   readonly stateTaxWithheldCents?: number;
   readonly entityType?: 'individual' | 'partnership' | 'llc-partnership' | 'c-corp' | 's-corp';
   readonly paymentCategory?: 'general' | 'attorneys_fees';
+  readonly clientId?: string;
 }
 
 /** Employee annual W-2 summary exported by sovereign-payroll. */
@@ -42,6 +43,7 @@ export interface PayrollW2BridgeRecord {
   readonly stateCode?: string;
   readonly stateWagesCents?: number;
   readonly stateIncomeTaxCents?: number;
+  readonly clientId?: string;
 }
 
 function importOneVendor(store: EformsStore, payerId: string, taxYear: TaxYear, v: AccountingApVendorRecord): void {
@@ -53,12 +55,14 @@ function importOneVendor(store: EformsStore, payerId: string, taxYear: TaxYear, 
     address: v.address,
     w9Status: v.w9Status,
     ...(v.entityType !== undefined ? { entityType: v.entityType } : {}),
+    ...(v.clientId !== undefined ? { clientId: v.clientId } : {}),
   });
   recordForm(store, {
     id: `nec-${taxYear}-${v.vendorId}`,
     taxYear,
     payerId,
     recipientId: v.vendorId,
+    ...(v.clientId !== undefined ? { clientId: v.clientId } : {}),
     payload: {
       formType: '1099-NEC',
       nonemployeeCompCents: v.nonemployeeCompCents,
@@ -124,12 +128,14 @@ export function importPayrollW2Summaries(
       tinType: 'SSN',
       address: e.address,
       w9Status: 'verified',
+      ...(e.clientId !== undefined ? { clientId: e.clientId } : {}),
     });
     recordForm(store, {
       id: `w2-${taxYear}-${e.employeeId}`,
       taxYear,
       payerId,
       recipientId: e.employeeId,
+      ...(e.clientId !== undefined ? { clientId: e.clientId } : {}),
       payload: buildW2FromBridge(e),
     });
     imported++;

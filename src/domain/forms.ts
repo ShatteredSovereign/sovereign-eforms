@@ -3,8 +3,9 @@
  */
 import { assertSafeId, assertTaxYear, fail, sumCents, type TaxYear } from '../core/index.ts';
 import { appendAudit } from './audit.ts';
+import { resolveFilingClientId, resolveFilingEngagementId } from './client-link.ts';
 import { validateFormPayload } from './forms-validate.ts';
-import type { EformsStore, FilingRecord, FormPayload, FormW2Payload, W3Summary } from './types.ts';
+import type { EformsStore, FilingRecord, FormPayload, FormW2Payload, PayerRecord, W3Summary } from './types.ts';
 
 /** Input required to record a new original information return. */
 export interface RecordFormInput {
@@ -13,15 +14,34 @@ export interface RecordFormInput {
   readonly payerId: string;
   readonly recipientId: string;
   readonly payload: FormPayload;
+  readonly clientId?: string;
+  readonly engagementId?: string;
 }
 
-function assertPayerAndRecipientExist(store: EformsStore, payerId: string, recipientId: string): void {
-  if (!store.payers.some((p) => p.id === payerId)) {
-    fail('NOT_FOUND', `Payer not found: ${payerId}`);
-  }
+function requirePayer(store: EformsStore, payerId: string): PayerRecord {
+  const payer = store.payers.find((p) => p.id === payerId);
+  if (payer === undefined) fail('NOT_FOUND', `Payer not found: ${payerId}`);
+  return payer;
+}
+
+function assertPayerAndRecipientExist(store: EformsStore, payerId: string, recipientId: string): PayerRecord {
+  const payer = requirePayer(store, payerId);
   if (!store.recipients.some((r) => r.id === recipientId)) {
     fail('NOT_FOUND', `Recipient not found: ${recipientId}`);
   }
+  return payer;
+}
+
+function filingClientFields(
+  payer: PayerRecord,
+  input: { readonly clientId?: string; readonly engagementId?: string },
+): Pick<FilingRecord, 'clientId' | 'engagementId'> {
+  const clientId = resolveFilingClientId(payer, input.clientId);
+  const engagementId = resolveFilingEngagementId(payer, input.engagementId);
+  return {
+    ...(clientId !== undefined ? { clientId } : {}),
+    ...(engagementId !== undefined ? { engagementId } : {}),
+  };
 }
 
 /** Record a new original information return (1099, 1098, or W-2) with audit trail. */
@@ -33,7 +53,7 @@ export function recordForm(store: EformsStore, input: RecordFormInput): FilingRe
   if (store.forms.some((f) => f.id === id)) {
     fail('INVALID_INPUT', `Duplicate form id: ${id}`);
   }
-  assertPayerAndRecipientExist(store, payerId, recipientId);
+  const payer = assertPayerAndRecipientExist(store, payerId, recipientId);
   validateFormPayload(input.payload);
   const rec: FilingRecord = {
     id,
@@ -44,6 +64,7 @@ export function recordForm(store: EformsStore, input: RecordFormInput): FilingRe
     isCorrection: false,
     createdAt: new Date().toISOString(),
     payload: input.payload,
+    ...filingClientFields(payer, input),
   };
   store.forms.push(rec);
   appendAudit(store, 'FORM_RECORDED', id, `Recorded ${input.payload.formType} (${taxYear}) for ${recipientId}`);
@@ -69,6 +90,7 @@ export function correctForm(
     fail('INVALID_INPUT', `Duplicate form id: ${id}`);
   }
   validateFormPayload(newPayload);
+  const payer = requirePayer(store, orig.payerId);
   const corrected: FilingRecord = {
     id,
     taxYear: orig.taxYear,
@@ -79,6 +101,7 @@ export function correctForm(
     supersedesFormId: orig.id,
     createdAt: new Date().toISOString(),
     payload: newPayload,
+    ...filingClientFields(payer, orig),
   };
   store.forms.push(corrected);
   appendAudit(store, 'FORM_CORRECTED', id, `Corrected ${orig.payload.formType} superseding ${orig.id}`);

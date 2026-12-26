@@ -29,6 +29,31 @@ export {
   type ReportabilityResult,
 } from './reportability.ts';
 export { appendAudit, verifyAuditChain } from './audit.ts';
+export {
+  bindPayerClient,
+  filingBelongsToClient,
+  listClientFilings,
+  listClientPayers,
+  listClientRecipients,
+  listClientYears,
+  optionalSafeId,
+  resolveFilingClientId,
+  resolveFilingEngagementId,
+} from './client-link.ts';
+export {
+  clientArchivePath,
+  exportClientEformsArchive,
+  hashClientArchiveFile,
+  type ExportClientArchiveInput,
+  type ExportClientArchiveResult,
+} from './client-archive.ts';
+export { buildClient1096Totals, buildClientW3Summaries, type Client1096Totals } from './client-archive-totals.ts';
+export { migrateStore, storeNeedsMigration, STORE_SCHEMA_VERSION } from './migrate.ts';
+export {
+  rolloverClientYear,
+  type RolloverClientYearInput,
+  type RolloverClientYearResult,
+} from './rollover.ts';
 export { assertFormType, assertPaymentCategory, validateFormPayload } from './forms-validate.ts';
 export {
   assertEntityType,
@@ -60,3 +85,4 @@ export {
   type UpsertPayerInput,
   type UpsertRecipientInput,
 } from './store.ts';
+export type { ClientAttachmentRef, ClientYearRolloverRecord } from './types.ts';
