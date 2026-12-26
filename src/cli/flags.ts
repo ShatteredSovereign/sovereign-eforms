@@ -5,8 +5,10 @@ import { fail } from '../core/index.ts';
 
 const COMMAND_FLAGS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ['init', new Set(['data-dir', 'year'])],
-  ['payer', new Set(['data-dir', 'id', 'name', 'ein', 'street', 'city', 'state', 'zip', 'country', 'tcc', 'phone', 'bso'])],
-  ['import-csv', new Set(['data-dir', 'payer', 'file', 'year'])],
+  ['payer', new Set(['data-dir', 'id', 'name', 'ein', 'street', 'city', 'state', 'zip', 'country', 'tcc', 'phone', 'bso', 'client', 'engagement'])],
+  ['import-csv', new Set(['data-dir', 'payer', 'file', 'year', 'client'])],
+  ['rollover', new Set(['data-dir', 'from-year', 'to-year', 'client'])],
+  ['export-client-archive', new Set(['data-dir', 'client', 'out', 'year'])],
   ['preflight', new Set(['data-dir', 'year', 'channel'])],
   ['export-iris', new Set(['data-dir', 'out', 'year', 'type', 'test', 'receipt', 'phone', 'correction', 'include-non-reportable'])],
   ['export-efw2', new Set(['data-dir', 'payer', 'out', 'year'])],

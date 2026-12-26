@@ -4,7 +4,7 @@
 
 - `src/core/`: Exact integer-cent money arithmetic, strict validators, bidi/control sanitization, formula-safe CSV parser/encoder, and hardened atomic filesystem I/O.
 - `src/module-contract/`: `sovereign.module.v1` manifest (`sovereign.eforms.v1`), non-destructive `eforms/` directory resolver, and RBAC rules.
-- `src/domain/`: Payer/recipient store, EIN/SSN/ITIN validation & masking, W-9 & IRC §3406 backup withholding flags, Tax Year 2025/2026 rules, 1099-NEC/MISC reportability (including C/S-corp exceptions), 1099/1098/W-2/W-3 form lifecycle (original/corrected/void), fail-closed pre-filing gate, and hash-chained audit log.
+- `src/domain/`: Payer/recipient store, EIN/SSN/ITIN validation & masking, W-9 & IRC §3406 backup withholding flags, Tax Year 2025/2026 rules, 1099-NEC/MISC reportability (including C/S-corp exceptions), 1099/1098/W-2/W-3 form lifecycle (original/corrected/void), client-file binding, year-over-year rollover, additive schema migration, client binder export, fail-closed pre-filing gate, and hash-chained audit log.
 - `src/transmitters/`: Deterministic IRS IRIS A2A XML exporter aligned to Pub 5718 (year-pinned schema packages, CF/SF indicators, Form 1096 control sheet, SHA-256 manifest, structural validator) and exact 512-byte fixed-width SSA EFW2 exporter (`RA`, `RE`, `RW`, `RS`, `RT`, `RF`). Live IRS SOR XSD/ATS certification remains a **CPA REVIEW ITEM**.
 - `src/import/`: Formula-injection-safe CSV importer for QuickBooks/Sage exports, plus JSON bridge adapters for `sovereign-accounting` AP vendors and `sovereign-payroll` W-2 summaries.
 - `src/ui/`: Sovereign dark-obsidian Web UI with 4-pointed Crown SVG emblem, calibrated Copy B/Copy 2 printable HTML renderer (X/Y mm offsets), and loopback-only `127.0.0.1` HTTP server.

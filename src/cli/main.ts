@@ -7,6 +7,7 @@ import { EformsError } from '../core/index.ts';
 import { findPackageFacts } from '../support/package-facts.ts';
 import { parseCliArgs } from './args.ts';
 import { checkForUpdate } from './check-update.ts';
+import { cmdExportClientArchive, cmdRollover } from './client-commands.ts';
 import {
   cmdExportEfw2,
   cmdExportIris,
@@ -28,11 +29,13 @@ const HELP_TEXT = [
   `sovereign-eforms (sef) v${CLI_VERSION} — Local-first 1099 / 1098 / W-2 / W-3 & IRS IRIS / SSA EFW2 CLI`,
   'Commands:',
   '  init         --data-dir <dir> [--year 2025|2026]',
-  '  payer        --data-dir <dir> --id <id> --name <name> --ein <ein> --street <s> --city <c> --state <st> --zip <z> [--country <cc>] [--tcc <5-char>] [--phone <digits>]',
-  '  import-csv   --data-dir <dir> --payer <id> --file <path> [--year 2025|2026]',
+  '  payer        --data-dir <dir> --id <id> --name <name> --ein <ein> --street <s> --city <c> --state <st> --zip <z> [--country <cc>] [--tcc <5-char>] [--phone <digits>] [--client <id>] [--engagement <id>]',
+  '  import-csv   --data-dir <dir> --payer <id> --file <path> [--year 2025|2026] [--client <id>]',
   '  preflight    --data-dir <dir> [--year 2025|2026] [--channel all|iris|efw2]',
   '  export-iris  --data-dir <dir> --out <file.xml> [--year 2025|2026] [--type O|C|R] [--test T|P] [--receipt <id>] [--phone <digits>] [--include-non-reportable]',
   '  export-efw2  --data-dir <dir> --payer <id> --out <file.efw2> [--year 2025|2026]',
+  '  rollover     --data-dir <dir> --from-year 2025 --to-year 2026 [--client <id>]',
+  '  export-client-archive --data-dir <dir> --client <id> --out <dir> [--year 2025|2026]',
   '  ui           --data-dir <dir> [--port <port>]',
   '  check-update (manual, zero telemetry)',
   '  feedback     (print GitHub repository, star & issue links)',
@@ -50,6 +53,8 @@ const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map([
   ['preflight', cmdPreflight],
   ['export-iris', cmdExportIris],
   ['export-efw2', cmdExportEfw2],
+  ['rollover', cmdRollover],
+  ['export-client-archive', cmdExportClientArchive],
   ['ui', cmdUi],
   ['check-update', () => checkForUpdate()],
   ['feedback', () => ({ repository: 'https://github.com/ShatteredSovereign/sovereign-eforms', issues: 'https://github.com/ShatteredSovereign/sovereign-eforms/issues/new/choose', star: 'https://github.com/ShatteredSovereign/sovereign-eforms' })],

@@ -17,6 +17,8 @@
       "src/cli/main.ts",
       "src/cli/args.ts",
       "src/cli/commands.ts",
+      "src/cli/client-commands.ts",
+      "src/cli/flags.ts",
       "src/cli/check-update.ts",
       "src/cli/update-notice.ts"
     ]
