@@ -8,7 +8,7 @@ import { formatChangelogDelta } from './changelog-format.ts';
 import { readLocalChangelogMarkdown } from './changelog-load.ts';
 
 export const PACKAGE_NAME = 'sovereign-eforms';
-export const CURRENT_VERSION = '0.1.0';
+export const CURRENT_VERSION = '0.2.0';
 
 /** Structured outcome of an explicit user-invoked npm registry version check. */
 export interface UpdateCheckResult {

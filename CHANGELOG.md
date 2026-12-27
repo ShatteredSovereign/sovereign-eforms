@@ -36,6 +36,10 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 - No statutory rate or form-box changes in this unreleased set. TY2025 and TY2026 1099-NEC/MISC floors remain as previously documented (**CPA REVIEW ITEM**).
 
+## [0.2.0] - 2026-12-27
+
+- Clean Alpha release. Includes structured and single-line entity-profile address support and the Wave 1-3 fresh-buyer fixes.
+
 ## [0.1.0] - 2026-12-26
 
 ### Features
