@@ -21,7 +21,7 @@ import {
 import { assertCommandFlags, assertMetaCommandFlags } from './flags.ts';
 import {
   BILLING_HELP,
-  checkForUpdate,
+  cmdCheckUpdate,
   cmdWhatsNew,
   maybeEmitBuildAgeHint,
   SUPPORT_INFO_HELP,
@@ -46,7 +46,7 @@ const HELP_TEXT = [
   '  export-client-archive --data-dir <dir> --client <id> --out <dir> [--year 2025|2026]',
   '  verify-client-archive --file <client-archive.json>',
   '  ui           --data-dir <dir> [--host 127.0.0.1|localhost] [--port <port>] [--open|--no-open]',
-  '  check-update (manual, zero telemetry; prints local changelog delta)',
+  '  check-update [--json] (manual, zero telemetry; prints local changelog delta)',
   '  whats-new    [--all] [--peek] [--state <path>]',
   '  feedback     (print GitHub repository, star & issue links)',
   SUPPORT_INFO_HELP,
@@ -68,7 +68,7 @@ const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map([
   ['export-client-archive', cmdExportClientArchive],
   ['verify-client-archive', cmdVerifyClientArchive],
   ['ui', cmdUi],
-  ['check-update', () => checkForUpdate()],
+  ['check-update', cmdCheckUpdate],
   ['whats-new', cmdWhatsNew],
   ['feedback', () => ({ repository: 'https://github.com/ShatteredSovereign/sovereign-eforms', issues: 'https://github.com/ShatteredSovereign/sovereign-eforms/issues/new/choose', star: 'https://github.com/ShatteredSovereign/sovereign-eforms' })],
 ]);
@@ -93,7 +93,7 @@ async function executeHandler(
 ): Promise<number> {
   try {
     const result = await handler(flags);
-    writeStdout(`${JSON.stringify(result, null, 2)}\n`);
+    writeStdout(formatHandlerResult(result));
     return 0;
   } catch (err) {
     const payload = err instanceof EformsError
@@ -102,6 +102,11 @@ async function executeHandler(
     writeStderr(`${JSON.stringify(payload)}\n`);
     return 1;
   }
+}
+
+function formatHandlerResult(result: unknown): string {
+  if (typeof result === 'string') return result.endsWith('\n') ? result : `${result}\n`;
+  return `${JSON.stringify(result, null, 2)}\n`;
 }
 
 function failCli(writeStderr: (text: string) => void, err: unknown): number {

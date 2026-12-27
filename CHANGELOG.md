@@ -23,6 +23,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 - Repeat rollover no longer carries inner records whose `clientId` does not match the requested client file, and a colliding file id owned by another client is never returned.
 - Client-binder archive masking and verification now normalize sensitive keys (`account_number`, `acctNumber`, `acct_no`, `tax_id`, and related variants) and mask numeric TIN/bank values; the fail-closed verifier rejects any remaining unmasked string or numeric secret under those keys.
 - Updating a client-bound payer or recipient without passing `clientId` now preserves the existing client link. An explicitly different `clientId` still fails closed.
+- `engines.node` now accepts Node.js `>=22.12.0` so Node 22 LTS installs no longer emit `EBADENGINE`.
+- `sef check-update` now prints a concise human-readable report (current version, latest version, update status, and changelog delta summary) by default. Structured JSON is emitted only when `--json` is passed.
 
 ### Tax-law updates
 
