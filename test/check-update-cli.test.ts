@@ -92,7 +92,7 @@ describe('sef check-update output formats', { concurrency: 1 }, () => {
   it('formats sample results as text or JSON without contacting the registry', () => {
     const result = sampleResult();
     const text = formatUpdateCheckText(result);
-    assert.ok(text.includes('Current version: 0.2.0'));
+    assert.ok(text.includes('Current version: 0.2.1'));
     assert.ok(text.includes('Latest version: 0.2.0'));
     assert.ok(text.includes('Update status: Update available'));
     assert.ok(text.includes('Added sample feature'));
