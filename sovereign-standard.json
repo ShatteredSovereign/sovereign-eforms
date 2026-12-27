@@ -28,6 +28,8 @@
       "src/cli/whats-new-state.ts",
       "src/cli/changelog-delta.ts",
       "src/cli/profile-commands.ts",
+      "src/cli/iris-export-cli.ts",
+      "src/cli/iris-cli-tcc.ts",
       "src/cli/ui-launch.ts",
       "src/cli/meta-commands.ts",
       "src/cli/license-command.ts"

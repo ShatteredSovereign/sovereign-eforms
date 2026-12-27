@@ -20,6 +20,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ### Bug fixes
 
+- `sovereign.entity-profile.v1` import now accepts both canonical structured addresses (`line1`/`postalCode`, with `street`/`zip` aliases) and single-line US strings such as `128 Oliver St, Lake Charles, LA 70607`. Incomplete addresses fail with `ADDRESS_INVALID: expected street, city, 2-letter state, and 5-digit ZIP`.
+- `sef export-iris` accepts `--tcc`, auto-fills transmitter phone from `contact.phone` / `phone` on the entity profile, and names every missing `--tcc`, `--phone`, or `--test` flag in one message.
 - Canonical `sovereign.entity-profile.v1` files from `sovereign-accounting` (`taxIds.ein`, nested `address`, `contact.phone` / `contact.email`) now load as payer EIN, name, address, and contact details. Flat legacy payer JSON (`ein`, `name`, `street`, `zip`) remains accepted.
 - Loopback UI CSRF checks accept Chrome `Origin: null` posts when `Sec-Fetch-Site: same-origin` or Referer matches the bound origin, alongside the CSRF token.
 - Client binder export previously masked only top-level payer and recipient TINs and returned an empty archive for an unknown client.
