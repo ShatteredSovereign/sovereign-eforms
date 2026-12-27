@@ -10,12 +10,23 @@ import {
   maskProfileAccount,
   maskProfileEin,
 } from './entity-profile-read.ts';
-import { cloneProfileJson } from './entity-profile-shape.ts';
+import { asProfileObject, cloneProfileJson } from './entity-profile-shape.ts';
 import { validateEntityProfile, type EntityProfile } from './entity-profile-validate.ts';
 
 const TIN_KEYS: ReadonlySet<string> = new Set(['ein', 'tin']);
 const ACCOUNT_KEYS: ReadonlySet<string> = new Set(['accountNumber', 'registrationId']);
 const ACCOUNT_MAPS: ReadonlySet<string> = new Set(['stateTaxIds', 'payrollAccountIds']);
+const FORBIDDEN_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+
+function asPatch(raw: unknown): Record<string, unknown> {
+  if (raw === undefined) return {};
+  return asProfileObject(raw, 'entity-profile patch');
+}
+
+function assignSafe(out: Record<string, unknown>, key: string, value: unknown): void {
+  if (FORBIDDEN_KEYS.has(key)) return;
+  out[key] = value;
+}
 
 function rejectWriteTarget(filePath: string): void {
   try {
@@ -31,10 +42,10 @@ function rejectWriteTarget(filePath: string): void {
 /** Serialize a profile for disk, preserving unknown keys and original spellings. */
 export function serializeEntityProfile(
   profile: EntityProfile,
-  patch: Record<string, unknown> = {},
+  patch: unknown = {},
 ): Record<string, unknown> {
   const base = cloneProfileJson(profile.source) as Record<string, unknown>;
-  const doc = { ...base, ...patch, schemaVersion: ENTITY_PROFILE_SCHEMA };
+  const doc = { ...base, ...asPatch(patch), schemaVersion: ENTITY_PROFILE_SCHEMA };
   validateEntityProfile(doc);
   return doc;
 }
@@ -43,7 +54,7 @@ function maskMap(value: unknown): unknown {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
   const out: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-    out[key] = typeof item === 'string' ? maskProfileAccount(item) : item;
+    assignSafe(out, key, typeof item === 'string' ? maskProfileAccount(item) : item);
   }
   return out;
 }
@@ -61,7 +72,7 @@ export function maskProfileValue(value: unknown): unknown {
   if (typeof value !== 'object' || value === null) return value;
   const out: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-    out[key] = maskLeaf(key, item);
+    assignSafe(out, key, maskLeaf(key, item));
   }
   return out;
 }
@@ -70,7 +81,7 @@ export function maskProfileValue(value: unknown): unknown {
 export function writeEntityProfileFile(
   filePath: string,
   profile: EntityProfile,
-  patch: Record<string, unknown> = {},
+  patch: unknown = {},
 ): Record<string, unknown> {
   rejectWriteTarget(filePath);
   const doc = serializeEntityProfile(profile, patch);

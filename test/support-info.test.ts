@@ -355,8 +355,13 @@ describe('support info: git build SHA discovery', () => {
     const target = join(linked, 'head-target');
     writeFileSync(target, `${SHA_A}\n`);
     mkdirSync(join(linked, '.git'));
-    symlinkSync(target, join(linked, '.git', 'HEAD'));
-    assert.equal(getSupportInfo({ packageRoot: linked }).buildSha, 'unknown');
+    try {
+      symlinkSync(target, join(linked, '.git', 'HEAD'));
+      assert.equal(getSupportInfo({ packageRoot: linked }).buildSha, 'unknown');
+    } catch (err) {
+      const code = err instanceof Error && 'code' in err ? (err as NodeJS.ErrnoException).code : undefined;
+      if (code !== 'EPERM' && code !== 'EACCES') throw err;
+    }
     const pointer = fakeRoot(PKG);
     writeFileSync(join(pointer, '.git'), 'not a gitdir pointer\n');
     assert.equal(getSupportInfo({ packageRoot: pointer }).buildSha, 'unknown');

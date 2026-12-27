@@ -38,7 +38,8 @@ function schemaToken(raw: Record<string, unknown>, key: 'schema' | 'schemaVersio
 }
 
 /** Resolve schemaVersion, accepting `schema` as a read alias. */
-export function readProfileSchema(root: Record<string, unknown>): typeof ENTITY_PROFILE_SCHEMA {
+export function readProfileSchema(raw: unknown): typeof ENTITY_PROFILE_SCHEMA {
+  const root = asProfileObject(raw, 'entity-profile');
   const schema = schemaToken(root, 'schema');
   const schemaVersion = schemaToken(root, 'schemaVersion');
   if (schema !== undefined && schemaVersion !== undefined && schema !== schemaVersion) {

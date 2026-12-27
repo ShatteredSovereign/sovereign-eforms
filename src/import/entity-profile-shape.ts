@@ -54,13 +54,6 @@ export function optionalAliasedString(raw: unknown, keys: readonly string[]): st
   return undefined;
 }
 
-/** Read a required trimmed string field. */
-export function requiredProfileString(raw: unknown, key: string): string {
-  const value = optionalProfileString(raw, key);
-  if (value === undefined) fail('INVALID_INPUT', `Missing required entity-profile field: ${key}`);
-  return value;
-}
-
 /** Prefer nested payer/employer objects; otherwise treat the root as the party. */
 export function nestedProfileParty(raw: unknown): unknown {
   const root = asProfileObject(raw, 'entity-profile');

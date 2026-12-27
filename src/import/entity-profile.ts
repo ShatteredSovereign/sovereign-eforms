@@ -6,7 +6,6 @@ import { fail } from '../core/index.ts';
 import { upsertPayer, type EformsStore, type PayerRecord } from '../domain/index.ts';
 import { maskProfileAccount, maskProfileEin, readEntityProfileFile } from './entity-profile-read.ts';
 import { validateEntityProfile, type EntityProfile } from './entity-profile-validate.ts';
-import { maskProfileValue } from './entity-profile-write.ts';
 
 export {
   ENTITY_PROFILE_MAX_BYTES,
@@ -124,9 +123,4 @@ export function requirePayerId(explicit: string | undefined, profile: EntityProf
   if (profile?.payerId !== undefined) return profile.payerId;
   if (profile !== undefined) return 'p1';
   fail('INVALID_INPUT', 'Missing required flag: --payer');
-}
-
-/** Mask a profile document for CLI, UI, API, log, and archive display. */
-export function maskedEntityProfileView(raw: unknown): unknown {
-  return maskProfileValue(raw);
 }

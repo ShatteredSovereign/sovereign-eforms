@@ -51,7 +51,7 @@ export {
   applyEntityProfile, ENTITY_PROFILE_MAX_BYTES, ENTITY_PROFILE_SCHEMA, importAccountingApVendors,
   importEntityProfileFile, importEntityProfileValue, importFormsCsv, importPayrollW2Summaries,
   loadEntityProfile, maskProfileAccount, maskProfileEin, maskProfileText, maskProfileValue,
-  maskedEntityProfileView, readEntityProfileFile, serializeEntityProfile, validateEntityProfile,
+  readEntityProfileFile, serializeEntityProfile, validateEntityProfile,
   writeEntityProfileFile,
   type AccountingApVendorRecord, type CsvImportSummary, type EntityProfile,
   type EntityProfileImportSummary, type PayrollW2BridgeRecord,

@@ -146,7 +146,8 @@ describe('sovereign.entity-profile.v1 importer', () => {
         assert.throws(() => importEntityProfileFile(store, link), (err: unknown) => err instanceof EformsError && err.code === 'FS_SECURITY');
       } catch (err) {
         if (err instanceof EformsError) throw err;
-        // Symlink creation may require elevation on some Windows environments
+        const code = err instanceof Error && 'code' in err ? (err as NodeJS.ErrnoException).code : undefined;
+        if (code !== 'EPERM' && code !== 'EACCES') throw err;
       }
 
       const huge = join(dir, 'huge.json');

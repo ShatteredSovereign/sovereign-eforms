@@ -7,13 +7,15 @@ import { assertNonEmptyText, EformsError, fail } from '../core/index.ts';
 import type { PostalAddress } from '../domain/types.ts';
 import {
   filingAddressFrom,
-  readAccountingMethod,
-  readFiscalYearEnd,
   readProfileAddress,
-  readProfileState,
-  readTaxYear,
   type EntityProfileAddress,
 } from './entity-profile-address.ts';
+import {
+  readAccountingMethod,
+  readFiscalYearEnd,
+  readProfileState,
+  readTaxYear,
+} from './entity-profile-calendar.ts';
 import {
   ENTITY_PROFILE_SCHEMA,
   readDbaName,

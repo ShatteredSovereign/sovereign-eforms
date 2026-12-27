@@ -13,7 +13,6 @@ export {
   maskProfileEin,
   maskProfileText,
   maskProfileValue,
-  maskedEntityProfileView,
   maskedProfileMessage,
   readEntityProfileFile,
   requirePayerId,

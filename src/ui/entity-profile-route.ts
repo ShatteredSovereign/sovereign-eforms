@@ -24,8 +24,8 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
 }
 
 function rejectOversized(req: IncomingMessage, reject: (err: EformsError) => void): void {
+  req.resume();
   reject(new EformsError('FS_SECURITY', 'Entity-profile payload exceeds max size'));
-  req.destroy();
 }
 
 function readBody(req: IncomingMessage): Promise<string> {

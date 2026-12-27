@@ -13,7 +13,7 @@ import {
   importEntityProfileFile,
   loadEntityProfile,
   maskProfileAccount,
-  maskedEntityProfileView,
+  maskProfileValue,
   serializeEntityProfile,
   validateEntityProfile,
   writeEntityProfileFile,
@@ -198,7 +198,7 @@ describe('canonical sovereign.entity-profile.v1 checklist', () => {
 
   it('7. masks EIN and account numbers to last-4 across display helpers', () => {
     assert.equal(maskProfileAccount(RAW_ACCOUNT), '****8877');
-    const masked = maskedEntityProfileView(goldenFixture({
+    const masked = maskProfileValue(goldenFixture({
       tin: RAW_EIN,
       stateTaxIds: { LA: 'ST-445566' },
       payrollAccountIds: { LA: 'PR-112233' },
@@ -212,6 +212,12 @@ describe('canonical sovereign.entity-profile.v1 checklist', () => {
     assert.ok(encoded.includes('****8877'));
     assert.ok(encoded.includes('****5566'));
     assert.ok(encoded.includes('****2233'));
+    const polluted = Object.create(null) as Record<string, unknown>;
+    polluted['ein'] = RAW_EIN;
+    polluted['constructor'] = { tin: RAW_EIN };
+    const cleaned = maskProfileValue(polluted) as Record<string, unknown>;
+    assert.equal(Object.hasOwn(cleaned, 'constructor'), false);
+    assert.equal(cleaned['ein'], '**-***5678');
   });
 
   it('reads registrationId, stateTaxIds, and payrollAccountIds maps', () => {
@@ -245,6 +251,8 @@ describe('canonical sovereign.entity-profile.v1 checklist', () => {
         );
       } catch (err) {
         if (err instanceof EformsError) throw err;
+        const code = err instanceof Error && 'code' in err ? (err as NodeJS.ErrnoException).code : undefined;
+        if (code !== 'EPERM' && code !== 'EACCES') throw err;
       }
     } finally {
       rmSync(dir, { recursive: true, force: true });
