@@ -215,7 +215,7 @@ describe('transmitters, importers, calibrated copies, Web UI & CLI', () => {
 
     const up = await checkForUpdate(() => Promise.resolve(new Response(JSON.stringify({ version: '0.9.0' }), { status: 200 })));
     assert.equal(up.updateAvailable, true);
-    const same = await checkForUpdate(() => Promise.resolve(new Response(JSON.stringify({ version: '0.2.0' }), { status: 200 })));
+    const same = await checkForUpdate(() => Promise.resolve(new Response(JSON.stringify({ version: '0.2.1' }), { status: 200 })));
     assert.equal(same.updateAvailable, false);
     const errRes = await checkForUpdate(() => Promise.resolve(new Response('', { status: 503 })));
     assert.equal(errRes.latestVersion, null);

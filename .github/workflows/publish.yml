@@ -34,6 +34,8 @@ jobs:
           cache: npm
       # Provenance needs npm 11.5.1 or newer.
       - run: npm install -g npm@latest
+      - name: Install xmllint on Linux
+        run: sudo apt-get update && sudo apt-get install -y libxml2-utils
       - run: npm ci
       - name: Ref must be a v* tag that matches package.json version
         shell: bash
