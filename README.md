@@ -45,6 +45,7 @@ sef rollover --data-dir ./my-firm --from-year 2025 --to-year 2026 --client clien
 sef export-client-archive --data-dir ./my-firm --client client-a --out ./client-a-binder
 sef verify-client-archive --file ./client-a-binder/client-archive.json
 sef check-update
+sef check-update --json
 sef whats-new
 ```
 

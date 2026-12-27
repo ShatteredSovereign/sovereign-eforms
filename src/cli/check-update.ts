@@ -27,6 +27,35 @@ interface RegistryCheck {
   readonly note: string;
 }
 
+/** Render a human-readable update report with versions, status, and changelog notes. */
+export function formatUpdateCheckText(result: UpdateCheckResult): string {
+  const latest = result.latestVersion ?? 'unavailable';
+  const lines = [
+    `Current version: ${result.currentVersion}`,
+    `Latest version: ${latest}`,
+    `Update status: ${updateStatusLabel(result)}`,
+    result.note,
+    '',
+    result.whatsNew.trimEnd(),
+  ];
+  return `${lines.join('\n')}\n`;
+}
+
+/** Render structured JSON for `--json`, or concise human-readable text by default. */
+export function formatUpdateCheckOutput(result: UpdateCheckResult, asJson: boolean): string {
+  return asJson ? `${JSON.stringify(result, null, 2)}\n` : formatUpdateCheckText(result);
+}
+
+/** CLI handler: human-readable by default; structured JSON only when `--json` is set. */
+export async function cmdCheckUpdate(flags: ReadonlyMap<string, string>): Promise<string> {
+  return formatUpdateCheckOutput(await checkForUpdate(), flags.has('json'));
+}
+
+function updateStatusLabel(result: UpdateCheckResult): string {
+  if (result.latestVersion === null) return 'Unable to check';
+  return result.updateAvailable ? 'Update available' : 'Up to date';
+}
+
 /** Check npm registry for the latest published version only when explicitly invoked by the user. */
 export async function checkForUpdate(
   fetchImpl: typeof fetch = fetch,
