@@ -48,6 +48,8 @@ export interface PayerRecord {
   readonly tinType: 'EIN';
   readonly address: PostalAddress;
   readonly phone?: string;
+  readonly dbaName?: string;
+  readonly email?: string;
   readonly irisTcc?: string;
   readonly bsoUserId?: string;
   readonly stateEmployerId?: string;

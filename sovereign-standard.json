@@ -1,4 +1,7 @@
 {
+  "security": {
+    "allowChildProcess": ["src/ui/browser-open.ts"]
+  },
   "quality": {
     "coreModules": [
       "src/core/errors.ts",
@@ -23,7 +26,10 @@
       "src/cli/update-notice.ts",
       "src/cli/whats-new.ts",
       "src/cli/whats-new-state.ts",
-      "src/cli/changelog-delta.ts"
+      "src/cli/changelog-delta.ts",
+      "src/cli/profile-commands.ts",
+      "src/cli/ui-launch.ts",
+      "src/cli/meta-commands.ts"
     ]
   }
 }

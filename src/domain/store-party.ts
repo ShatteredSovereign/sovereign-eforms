@@ -10,6 +10,7 @@ import type { PayerRecord, PostalAddress, RecipientRecord, TinType, W9Status } f
 
 const MAX_NAME_LEN = 120;
 const MAX_PHONE_LEN = 20;
+const MAX_EMAIL_LEN = 120;
 const MAX_TCC_LEN = 10;
 const MAX_BSO_LEN = 20;
 const MAX_STATE_ID_LEN = 30;
@@ -22,6 +23,8 @@ export interface UpsertPayerInput {
   readonly tin: string;
   readonly address: PostalAddress;
   readonly phone?: string;
+  readonly dbaName?: string;
+  readonly email?: string;
   readonly irisTcc?: string;
   readonly bsoUserId?: string;
   readonly stateEmployerId?: string;
@@ -51,13 +54,19 @@ function optionalText(raw: string | undefined, label: string, maxLen: number): s
   return raw !== undefined ? assertNonEmptyText(raw, label, maxLen) : undefined;
 }
 
-function payerOptionalFields(input: UpsertPayerInput): Pick<PayerRecord, 'phone' | 'irisTcc' | 'bsoUserId' | 'stateEmployerId'> {
+function payerOptionalFields(
+  input: UpsertPayerInput,
+): Pick<PayerRecord, 'phone' | 'dbaName' | 'email' | 'irisTcc' | 'bsoUserId' | 'stateEmployerId'> {
   const phone = optionalText(input.phone, 'phone', MAX_PHONE_LEN);
+  const dbaName = optionalText(input.dbaName, 'dbaName', MAX_NAME_LEN);
+  const email = optionalText(input.email, 'email', MAX_EMAIL_LEN);
   const irisTcc = optionalText(input.irisTcc, 'irisTcc', MAX_TCC_LEN);
   const bsoUserId = optionalText(input.bsoUserId, 'bsoUserId', MAX_BSO_LEN);
   const stateEmployerId = optionalText(input.stateEmployerId, 'stateEmployerId', MAX_STATE_ID_LEN);
   return {
     ...(phone !== undefined ? { phone } : {}),
+    ...(dbaName !== undefined ? { dbaName } : {}),
+    ...(email !== undefined ? { email } : {}),
     ...(irisTcc !== undefined ? { irisTcc: irisTcc.toUpperCase() } : {}),
     ...(bsoUserId !== undefined ? { bsoUserId } : {}),
     ...(stateEmployerId !== undefined ? { stateEmployerId } : {}),

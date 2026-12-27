@@ -17,6 +17,7 @@ interface JumpTarget {
 
 const JUMP_TARGETS: readonly JumpTarget[] = [
   { id: 'overview', label: 'Overview', keywords: 'payers recipients forms audit chain' },
+  { id: 'entity-profile', label: 'Entity Profile Setup', keywords: 'entity profile json payer employer ein import' },
   { id: 'exports', label: 'Exports: IRS IRIS XML & SSA EFW2', keywords: 'iris xml efw2 512-byte ssa w-3 download' },
   { id: 'batch-forms', label: '1099-NEC / W-2 Batch Entry', keywords: 'batch forms 1099 nec w-2 1098 correction void csv import' },
   { id: 'preflight-iris', label: 'IRS IRIS 1099/1098 Preflight', keywords: 'preflight blockers warnings iris' },

@@ -196,6 +196,7 @@ describe('transmitters, importers, calibrated copies, Web UI & CLI', () => {
         assert.equal((await fetch(`${url}/api/copy/missing`)).status, 404);
         assert.equal((await fetch(`${url}/nope`)).status, 404);
         assert.equal((await fetch(url, { method: 'POST' })).status, 405);
+        assert.equal((await fetch(`${url}/api/entity-profile`)).status, 200);
       } finally {
         await new Promise((r) => server.close(r));
       }

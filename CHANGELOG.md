@@ -8,6 +8,9 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ### Features
 
+- Effortless Setup: fail-closed `sovereign.entity-profile.v1` importer for shared `entity-profile.json` files, with symlink/realpath rejection, a 256 KiB size cap, prototype-pollution key rejection, unknown `schemaVersion` rejection, and EIN/TIN masking (`**-***XXXX` / `***-**-XXXX`) in every error, summary, and log.
+- Auto-fill of payer/employer metadata (`legalName`, `dbaName`, `ein`, `address`, `phone`, `email`) for 1099, W-2, 1096, and W-3 creation via `sef profile import <path>`, `--entity-profile <path>` on payer/import/preflight/export commands, and a loopback UI import panel plus `POST /api/entity-profile`.
+- Detached loopback UI hardening: `sef ui --host` (default `127.0.0.1`, fail-closed rejection of non-loopback binds such as `0.0.0.0`), `--port`, and `--open` / `--no-open`. Browser launch uses `child_process.spawn` with `shell: false`, `detached: true`, `stdio: 'ignore'`, and `.unref()`, and only opens `http://127.0.0.1:<port>/` or `http://localhost:<port>/`. The UI process stays alive when launched detached without a TTY and does not exit on non-TTY stdin EOF.
 - Recursive deep-walk masking for `sovereign.eforms.client-archive.v1` binders so nested 1099-NEC, 1099-MISC, W-2, IRIS, EFW2, payer, and recipient records never emit raw SSNs, EINs, TINs, bank routing or account numbers, or state employer account numbers.
 - Fail-closed archive integrity verifier (`verifyClientEformsArchive` and `sef verify-client-archive`) that walks nested JSON for unmasked sensitive keys and secret patterns, then recomputes the manifest SHA-256.
 - Exact `clientId` isolation for client-file queries, rollover carry-forward, and binder export. Repeat-rollover lookups require both file id and `clientId`. Unknown-client archive export fails closed with `NOT_FOUND`.
@@ -18,6 +21,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 - Client binder export previously masked only top-level payer and recipient TINs and returned an empty archive for an unknown client.
 - Named-client recipient lists previously pulled other-client recipients through shared filings. Untagged filings are no longer treated as belonging to a named client.
 - Repeat rollover no longer carries inner records whose `clientId` does not match the requested client file, and a colliding file id owned by another client is never returned.
+- Client-binder archive masking and verification now normalize sensitive keys (`account_number`, `acctNumber`, `acct_no`, `tax_id`, and related variants) and mask numeric TIN/bank values; the fail-closed verifier rejects any remaining unmasked string or numeric secret under those keys.
+- Updating a client-bound payer or recipient without passing `clientId` now preserves the existing client link. An explicitly different `clientId` still fails closed.
 
 ### Tax-law updates
 

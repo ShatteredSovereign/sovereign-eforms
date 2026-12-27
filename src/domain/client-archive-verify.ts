@@ -27,14 +27,18 @@ function looksMasked(value: string): boolean {
 }
 
 function assertMaskedSensitive(key: string, value: unknown): void {
-  if (!isSensitiveArchiveKey(key) || typeof value !== 'string') return;
+  if (!isSensitiveArchiveKey(key)) return;
+  if (typeof value === 'number') {
+    fail('INVALID_INPUT', 'Client archive contains an unmasked sensitive value.');
+  }
+  if (typeof value !== 'string') return;
   if (looksMasked(value) && !containsRawArchiveSecret(value)) return;
   fail('INVALID_INPUT', 'Client archive contains an unmasked sensitive value.');
 }
 
 function walkArchive(value: unknown, key: string | undefined): void {
-  if (typeof value === 'string') {
-    assertSafeArchiveString(value, key);
+  if (typeof value === 'string' || typeof value === 'number') {
+    assertSafeArchiveLeaf(value, key);
     return;
   }
   if (Array.isArray(value)) {
@@ -44,8 +48,9 @@ function walkArchive(value: unknown, key: string | undefined): void {
   walkArchiveObject(value);
 }
 
-function assertSafeArchiveString(value: string, key: string | undefined): void {
+function assertSafeArchiveLeaf(value: string | number, key: string | undefined): void {
   if (key !== undefined) assertMaskedSensitive(key, value);
+  if (typeof value !== 'string') return;
   if (!containsRawArchiveSecret(value)) return;
   if (key !== undefined && SHA256_HEX.test(value)) return;
   fail('INVALID_INPUT', 'Client archive contains an unmasked SSN, EIN, TIN, or bank number.');

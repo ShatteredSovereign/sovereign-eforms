@@ -13,6 +13,7 @@ import {
 } from '../domain/index.ts';
 import { escapeHtml } from './brand.ts';
 import { THEME_BOOT_SCRIPT, renderClientScript } from './client-script.ts';
+import { ENTITY_PROFILE_SCRIPT, renderEntityProfilePanel } from './entity-profile-panel.ts';
 import { CALIBRATION_SCRIPT, renderBatchFormsPanel, renderCalibrationPanel } from './panels.ts';
 import { TUTORIAL_STORAGE_KEY, renderOverlays, renderTopbar } from './shell-chrome.ts';
 import { renderStylesheet } from './styles.ts';
@@ -90,6 +91,7 @@ export function renderDashboardHtml(store: EformsStore, companyName = 'Sovereign
     renderTopbar(`${companyName} · Tax Year ${taxYear} · Loopback-Only · Zero Telemetry`),
     '<main>',
     renderCards(store),
+    renderEntityProfilePanel(store),
     renderExports(store),
     renderBatchFormsPanel(store),
     `<section class="card" id="preflight-iris"><h2>IRS IRIS 1099/1098 Preflight</h2>${renderPreflightList(irisReport)}</section>`,
@@ -98,7 +100,7 @@ export function renderDashboardHtml(store: EformsStore, companyName = 'Sovereign
     renderCalibrationPanel(store),
     '</main>',
     renderOverlays(),
-    `<script>${renderClientScript(TUTORIAL_STORAGE_KEY)}</script><script>${CALIBRATION_SCRIPT}</script></body></html>`,
+    `<script>${renderClientScript(TUTORIAL_STORAGE_KEY)}</script><script>${CALIBRATION_SCRIPT}</script><script>${ENTITY_PROFILE_SCRIPT}</script></body></html>`,
   ].join('');
   return injectBillingPanel(injectSupportInfoPanel(html, getSupportInfo({ taxPackVersion: '2026.1' })), 'eforms');
 }
