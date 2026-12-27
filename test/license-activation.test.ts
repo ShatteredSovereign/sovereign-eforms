@@ -243,6 +243,27 @@ describe('sef license CLI and UI', () => {
         body: JSON.stringify({ licenseKey: key }),
       });
       assert.equal(cross.status, 403);
+      const opaqueDenied = await fetch(`${server.url}/api/license`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-sovereign-csrf': server.csrfToken,
+          origin: 'null',
+        },
+        body: JSON.stringify({ licenseKey: key }),
+      });
+      assert.equal(opaqueDenied.status, 403);
+      const opaqueAllowed = await fetch(`${server.url}/api/license`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-sovereign-csrf': server.csrfToken,
+          origin: 'null',
+          'sec-fetch-site': 'same-origin',
+        },
+        body: JSON.stringify({ licenseKey: 'SOV1.bad.sig' }),
+      });
+      assert.equal(opaqueAllowed.status, 400);
       const act = await fetch(`${server.url}/api/license`, {
         method: 'POST',
         headers: {
@@ -304,6 +325,15 @@ describe('license CSRF helpers', () => {
     req.headers.referer = 'not-a-url';
     assert.equal(isSameOriginRequest(req, 'http://127.0.0.1:4173'), false);
     delete req.headers.referer;
+    assert.equal(isSameOriginRequest(req, 'http://127.0.0.1:4173'), true);
+    req.headers.origin = 'null';
+    assert.equal(isSameOriginRequest(req, 'http://127.0.0.1:4173'), false);
+    req.headers['sec-fetch-site'] = 'same-origin';
+    assert.equal(isSameOriginRequest(req, 'http://127.0.0.1:4173'), true);
+    req.headers['sec-fetch-site'] = 'cross-site';
+    req.headers.referer = 'http://127.0.0.1:4173/';
+    assert.equal(isSameOriginRequest(req, 'http://127.0.0.1:4173'), false);
+    delete req.headers['sec-fetch-site'];
     assert.equal(isSameOriginRequest(req, 'http://127.0.0.1:4173'), true);
     req.headers['x-csrf-token'] = token;
     assert.equal(csrfFromRequest(req), token);

@@ -16,13 +16,13 @@ import {
   readProfileState,
   readTaxYear,
 } from './entity-profile-calendar.ts';
+import { readProfileEin, readProfileEmail, readProfilePhone } from './entity-profile-ein.ts';
 import {
   ENTITY_PROFILE_SCHEMA,
   readDbaName,
   readEntityType,
   readLegalName,
   readOptionalId,
-  readProfileEin,
   readProfileSchema,
   requireProfileRoot,
   type EntityProfileEntityType,
@@ -72,11 +72,6 @@ export interface EntityProfile {
   source: Record<string, unknown>;
 }
 
-function optionalNamed(party: unknown, key: 'phone', maxLen: number): string | undefined {
-  const raw = optionalProfileString(party, key);
-  return raw === undefined ? undefined : assertNonEmptyText(raw, key, maxLen);
-}
-
 function parsedAddress(party: unknown, root: unknown): ReturnType<typeof readProfileAddress> {
   return readProfileAddress(party) ?? (party === root ? undefined : readProfileAddress(root));
 }
@@ -86,10 +81,14 @@ function attachSource(profile: EntityProfile, source: Record<string, unknown>): 
   return profile;
 }
 
+function boundedPhone(raw: string | undefined): string | undefined {
+  return raw === undefined ? undefined : assertNonEmptyText(raw, 'phone', MAX_PHONE_LEN);
+}
+
 function attachContact(profile: EntityProfile, party: unknown, root: unknown): void {
   putDefined(profile, 'dbaName', readDbaName(party, root));
-  putDefined(profile, 'phone', optionalNamed(party, 'phone', MAX_PHONE_LEN) ?? optionalNamed(root, 'phone', MAX_PHONE_LEN));
-  putDefined(profile, 'email', optionalProfileEmail(optionalProfileString(party, 'email') ?? optionalProfileString(root, 'email')));
+  putDefined(profile, 'phone', boundedPhone(readProfilePhone(party, root)));
+  putDefined(profile, 'email', optionalProfileEmail(readProfileEmail(party, root)));
   putDefined(profile, 'payerId', optionalProfileId(optionalProfileString(party, 'payerId') ?? optionalProfileString(party, 'id')));
   putDefined(profile, 'irisTcc', optionalProfileTcc(optionalProfileString(party, 'irisTcc') ?? optionalProfileString(party, 'tcc')));
   putDefined(profile, 'companyId', readOptionalId(party, root, 'companyId'));
