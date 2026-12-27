@@ -61,3 +61,16 @@ export {
   renderDashboardHtml, renderRecipientCopyHtml, renderSovereignCrownSvg, SOVEREIGN_PALETTE,
   startEformsServer, type BrowserLaunchPlan, type EformsServerOptions, type RecipientCopyOptions,
 } from './ui/index.ts';
+export {
+  EMBEDDED_LICENSE_PUBLIC_KEY, embeddedLicensePublicKeyBytes, embeddedLicensePublicKeySha256,
+  rawEd25519PublicKeyToSpki, resolveLicensePublicKey,
+} from './support/license-public-key.ts';
+export {
+  eformsGateFailure, issuedAtIsoDate, readVerifiedLicenseMeta, skuCoversEforms, updateWindowThrough,
+  type ProductGateFailure, type VerifiedLicenseMeta,
+} from './support/product-entitlement.ts';
+export {
+  activateLicenseKey, deactivateLicenseKey, getActiveLicenseStatus, licenseKeyFingerprint,
+  LICENSE_PERPETUAL_NOTICE, type ActiveLicenseStatus,
+} from './support/license-store.ts';
+export { loadLicensePublicKey, verifyLicenseEntitlement } from './support/licensing.ts';

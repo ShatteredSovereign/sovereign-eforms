@@ -16,6 +16,7 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 - Fail-closed archive integrity verifier (`verifyClientEformsArchive` and `sef verify-client-archive`) that walks nested JSON for unmasked sensitive keys and secret patterns, then recomputes the manifest SHA-256.
 - Exact `clientId` isolation for client-file queries, rollover carry-forward, and binder export. Repeat-rollover lookups require both file id and `clientId`. Unknown-client archive export fails closed with `NOT_FOUND`.
 - Sovereign Suite Update Changelog and What's New helpers: Keep-a-Changelog parsing, multi-version `computeChangelogDelta`, user-initiated `sef check-update` notes from the local `CHANGELOG.md`, and dismissible first-launch `sef whats-new` state. Zero background phone-home. Vault path segments are refused.
+- Embedded Infinite Systems LLC production Ed25519 license verification key, zero-config offline `sef license status|activate|deactivate`, PII-free `license-activation.json` persistence, and a loopback License & Updates panel with CSRF-protected `GET/POST/DELETE /api/license`. `--public-key-file` and `SOVEREIGN_LICENSE_PUBLIC_KEY` still override the embedded key for tests and air-gapped custom keys.
 
 ### Bug fixes
 

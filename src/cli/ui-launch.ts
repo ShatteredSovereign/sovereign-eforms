@@ -7,6 +7,7 @@ import { startEformsServer } from '../ui/index.ts';
 import { openLoopbackBrowser, type BrowserSpawn } from '../ui/browser-open.ts';
 import { assertLoopbackHost, assertUiPort } from '../ui/loopback.ts';
 import { resolveModuleDataDir } from '../module-contract/index.ts';
+import { resolveLicensePublicKey } from '../support/license-public-key.ts';
 import { fail } from '../core/index.ts';
 
 let activeServer: Server | undefined;
@@ -62,7 +63,12 @@ export async function cmdUi(
   const host = assertLoopbackHost(flags.get('host'));
   const port = assertUiPort(flags.get('port'));
   await stopActiveUiServer();
-  const started = await startEformsServer({ dataDir: dir, port, host });
+  const started = await startEformsServer({
+    dataDir: dir,
+    port,
+    host,
+    licensePublicKey: resolveLicensePublicKey(undefined, process.env['SOVEREIGN_LICENSE_PUBLIC_KEY']),
+  });
   rememberServer(started.server);
   const opened = shouldOpenBrowser(flags, process.stdout.isTTY, Boolean(process.env['CI']));
   if (opened) openLoopbackBrowser(browserUrl(started.host, started.port, started.url), spawnFn);

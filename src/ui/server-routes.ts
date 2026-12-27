@@ -7,10 +7,13 @@ import { loadStore, maskTin, runPreflight, verifyAuditChain, type EformsStore } 
 import { EFORMS_MANIFEST } from '../module-contract/index.ts';
 import { exportEfw2, exportIrisXml } from '../transmitters/index.ts';
 import { handleEntityProfileGet } from './entity-profile-route.ts';
+import { handleLicenseGet, type LicenseRouteContext } from './license-routes.ts';
 import { renderRecipientCopyHtml } from './recipient-copy.ts';
 import { renderDashboardHtml } from './render.ts';
+import { getActiveLicenseStatus } from '../support/license-store.ts';
 
 const HTTP_OK = 200;
+const HTTP_NO_CONTENT = 204;
 const HTTP_NOT_FOUND = 404;
 
 /** Shared write helper used by route handlers. */
@@ -21,6 +24,25 @@ export interface ServerState {
   readonly dataDir: string;
   readonly companyName: string;
   readonly vaultOptions: VaultKeyOptions;
+  readonly csrfToken: string;
+  readonly licensePublicKey: string | null;
+  origin: string;
+}
+
+function licenseCtx(state: ServerState): LicenseRouteContext {
+  return {
+    csrfToken: state.csrfToken,
+    origin: state.origin,
+    licensePublicKey: state.licensePublicKey,
+    dataDir: state.dataDir,
+  };
+}
+
+function dashboardHtml(state: ServerState, store: EformsStore, selectedPayerId?: string): string {
+  return renderDashboardHtml(store, state.companyName, selectedPayerId, {
+    status: getActiveLicenseStatus(state.dataDir, state.licensePublicKey),
+    csrf: state.csrfToken,
+  });
 }
 
 interface RouteCtx {
@@ -28,6 +50,7 @@ interface RouteCtx {
   readonly store: EformsStore;
   readonly companyName: string;
   readonly url: URL;
+  readonly state: ServerState;
 }
 
 function selectedPayerId(url: URL): string | undefined {
@@ -78,8 +101,8 @@ function handleExportRoute(send: SendFn, ctx: RouteCtx, path: string): void {
 
 function staticRoutes(send: SendFn): ReadonlyMap<string, (ctx: RouteCtx) => void> {
   return new Map([
-    ['/', (c) => { send(c.res, HTTP_OK, 'text/html; charset=utf-8', renderDashboardHtml(c.store, c.companyName, selectedPayerId(c.url))); }],
-    ['/eforms', (c) => { send(c.res, HTTP_OK, 'text/html; charset=utf-8', renderDashboardHtml(c.store, c.companyName, selectedPayerId(c.url))); }],
+    ['/', (c) => { send(c.res, HTTP_OK, 'text/html; charset=utf-8', dashboardHtml(c.state, c.store, selectedPayerId(c.url))); }],
+    ['/eforms', (c) => { send(c.res, HTTP_OK, 'text/html; charset=utf-8', dashboardHtml(c.state, c.store, selectedPayerId(c.url))); }],
     ['/api/summary', (c) => { send(c.res, HTTP_OK, 'application/json; charset=utf-8', buildMaskedSummary(c.store)); }],
     ['/api/preflight', (c) => { send(c.res, HTTP_OK, 'application/json; charset=utf-8', JSON.stringify(runPreflight(c.store, c.store.settings.taxYear, 'all'))); }],
     ['/api/export/iris', (c) => { handleExportRoute(send, c, '/api/export/iris'); }],
@@ -103,14 +126,22 @@ export function routeGet(req: IncomingMessage, res: ServerResponse, state: Serve
     handleEntityProfileGet(res, state.dataDir, state.vaultOptions);
     return;
   }
+  if (path === '/api/license') {
+    handleLicenseGet(res, licenseCtx(state));
+    return;
+  }
+  if (path === '/favicon.ico') {
+    send(res, HTTP_NO_CONTENT, 'image/x-icon', '');
+    return;
+  }
   const store = loadStore(state.dataDir, state.vaultOptions);
   const handler = staticRoutes(send).get(path);
   if (handler !== undefined) {
-    handler({ res, store, companyName: state.companyName, url });
+    handler({ res, store, companyName: state.companyName, url, state });
     return;
   }
   if (path.startsWith('/api/copy/')) {
-    handleCopyRoute(send, { res, store, companyName: state.companyName, url }, decodeURIComponent(path.slice('/api/copy/'.length)));
+    handleCopyRoute(send, { res, store, companyName: state.companyName, url, state }, decodeURIComponent(path.slice('/api/copy/'.length)));
     return;
   }
   sendMissing(send, res);

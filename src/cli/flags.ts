@@ -15,6 +15,7 @@ const COMMAND_FLAGS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ['export-iris', new Set(['data-dir', 'out', 'year', 'type', 'test', 'receipt', 'phone', 'correction', 'include-non-reportable', 'entity-profile'])],
   ['export-efw2', new Set(['data-dir', 'payer', 'out', 'year', 'entity-profile'])],
   ['ui', new Set(['data-dir', 'port', 'host', 'open', 'no-open'])],
+  ['license', new Set(['action', 'data-dir', 'key', 'file', 'license-file', 'stdin', 'public-key-file', 'as-of', 'json'])],
   ['check-update', new Set(['json'])],
   ['whats-new', new Set(['all', 'peek', 'state'])],
   ['feedback', new Set()],

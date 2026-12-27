@@ -29,11 +29,33 @@ function consumeProfileImport(argv: readonly string[], flags: Map<string, string
   return 2;
 }
 
+function consumeLicense(argv: readonly string[], flags: Map<string, string>): number {
+  const action = argv[1];
+  if (action === undefined || action.startsWith('--')) {
+    flags.set('action', 'status');
+    return 1;
+  }
+  flags.set('action', action);
+  if (action !== 'activate') return 2;
+  const maybeKey = argv[2];
+  if (maybeKey !== undefined && !maybeKey.startsWith('--')) {
+    flags.set('key', maybeKey);
+    return 3;
+  }
+  return 2;
+}
+
+function startIndex(command: string, argv: readonly string[], flags: Map<string, string>): number {
+  if (command === 'profile') return consumeProfileImport(argv, flags);
+  if (command === 'license') return consumeLicense(argv, flags);
+  return 1;
+}
+
 /** Parse argv tokens into command + flag map. */
 export function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
   const command = argv[0] ?? 'help';
   const flags = new Map<string, string>();
-  let i = command === 'profile' ? consumeProfileImport(argv, flags) : 1;
+  let i = startIndex(command, argv, flags);
   for (; i < argv.length; i++) {
     const token = argv[i] ?? '';
     if (!token.startsWith('--')) {

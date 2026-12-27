@@ -20,6 +20,7 @@ export const SUPPORT_INFO_HELP =
 /** App-specific inputs for the support-info command. */
 export interface SupportInfoCliOptions {
   readonly taxPackVersion: string;
+  readonly envPublicKey?: string;
 }
 
 function readFlagFile(argv: readonly string[], flag: string): string | undefined {
@@ -41,6 +42,7 @@ export function renderSupportInfoCommand(argv: readonly string[], options: Suppo
     taxPackVersion: options.taxPackVersion,
     ...(licenseKey === undefined ? {} : { licenseKey }),
     ...(publicKey === undefined ? {} : { publicKey }),
+    ...(options.envPublicKey === undefined ? {} : { envPublicKey: options.envPublicKey }),
   };
   const info = getSupportInfo(infoOptions);
   return argv.includes('--json') ? formatSupportInfoJson(info) : formatSupportInfoText(info);
@@ -57,9 +59,14 @@ import { isBillingRequest, renderBillingCommand } from './billing-cli.ts';
 /** Handles either `support-info` or `billing` in a single branch to preserve router complexity ratchets. */
 export function trySupportOrBillingCommand(
   argv: readonly string[],
-  options: { readonly appSlug: string; readonly taxPackVersion: string },
+  options: { readonly appSlug: string; readonly taxPackVersion: string; readonly envPublicKey?: string },
 ): string | null {
-  if (isSupportInfoRequest(argv)) return renderSupportInfoCommand(argv.slice(1), { taxPackVersion: options.taxPackVersion });
+  if (isSupportInfoRequest(argv)) {
+    return renderSupportInfoCommand(argv.slice(1), {
+      taxPackVersion: options.taxPackVersion,
+      ...(options.envPublicKey === undefined ? {} : { envPublicKey: options.envPublicKey }),
+    });
+  }
   if (isBillingRequest(argv)) return renderBillingCommand(argv.slice(1), options);
   return null;
 }

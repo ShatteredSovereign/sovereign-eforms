@@ -13,10 +13,12 @@ import {
   cmdExportIris,
   cmdImportCsv,
   cmdInit,
+  cmdLicense,
   cmdPayer,
   cmdPreflight,
   cmdProfileImport,
   cmdUi,
+  LICENSE_HELP,
 } from './commands.ts';
 import { assertCommandFlags, assertMetaCommandFlags } from './flags.ts';
 import {
@@ -46,6 +48,7 @@ const HELP_TEXT = [
   '  export-client-archive --data-dir <dir> --client <id> --out <dir> [--year 2025|2026]',
   '  verify-client-archive --file <client-archive.json>',
   '  ui           --data-dir <dir> [--host 127.0.0.1|localhost] [--port <port>] [--open|--no-open]',
+  LICENSE_HELP,
   '  check-update [--json] (manual, zero telemetry; prints local changelog delta)',
   '  whats-new    [--all] [--peek] [--state <path>]',
   '  feedback     (print GitHub repository, star & issue links)',
@@ -68,6 +71,7 @@ const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map([
   ['export-client-archive', cmdExportClientArchive],
   ['verify-client-archive', cmdVerifyClientArchive],
   ['ui', cmdUi],
+  ['license', cmdLicense],
   ['check-update', cmdCheckUpdate],
   ['whats-new', cmdWhatsNew],
   ['feedback', () => ({ repository: 'https://github.com/ShatteredSovereign/sovereign-eforms', issues: 'https://github.com/ShatteredSovereign/sovereign-eforms/issues/new/choose', star: 'https://github.com/ShatteredSovereign/sovereign-eforms' })],
@@ -129,7 +133,12 @@ export async function runCli(
   } catch (err) {
     return failCli(writeStderr, err);
   }
-  const metaOut = trySupportOrBillingCommand(argv, { appSlug: 'eforms', taxPackVersion: '2026.1' });
+  const envPublicKey = process.env['SOVEREIGN_LICENSE_PUBLIC_KEY'];
+  const metaOut = trySupportOrBillingCommand(argv, {
+    appSlug: 'eforms',
+    taxPackVersion: '2026.1',
+    ...(envPublicKey === undefined ? {} : { envPublicKey }),
+  });
   if (metaOut !== null) {
     writeStdout(`${metaOut}\n`);
     return 0;

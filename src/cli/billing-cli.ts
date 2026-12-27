@@ -23,6 +23,7 @@ export const BILLING_HELP =
 export interface BillingCliOptions {
   readonly appSlug: string;
   readonly taxPackVersion: string;
+  readonly envPublicKey?: string;
 }
 
 /** Parsed CLI arguments subset used by routers that pre-parse flags. */
@@ -55,6 +56,7 @@ export function renderBillingCommand(argv: readonly string[], options: BillingCl
     taxPackVersion: options.taxPackVersion,
     ...(licenseKey === undefined ? {} : { licenseKey }),
     ...(publicKey === undefined ? {} : { publicKey }),
+    ...(options.envPublicKey === undefined ? {} : { envPublicKey: options.envPublicKey }),
   };
   const summary = buildBillingSummary(getSupportInfo(infoOptions), options.appSlug);
   return argv.includes('--json') ? formatBillingJson(summary) : formatBillingText(summary);
