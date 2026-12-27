@@ -17,11 +17,24 @@ function readFlagValue(argv: readonly string[], index: number): { value: string;
   return { value: next, advance: 1 };
 }
 
+function consumeProfileImport(argv: readonly string[], flags: Map<string, string>): number {
+  if (argv[1] !== 'import') {
+    fail('INVALID_INPUT', 'Expected: profile import <path>');
+  }
+  const maybePath = argv[2];
+  if (maybePath !== undefined && !maybePath.startsWith('--')) {
+    flags.set('file', maybePath);
+    return 3;
+  }
+  return 2;
+}
+
 /** Parse argv tokens into command + flag map. */
 export function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
   const command = argv[0] ?? 'help';
   const flags = new Map<string, string>();
-  for (let i = 1; i < argv.length; i++) {
+  let i = command === 'profile' ? consumeProfileImport(argv, flags) : 1;
+  for (; i < argv.length; i++) {
     const token = argv[i] ?? '';
     if (!token.startsWith('--')) {
       fail('INVALID_INPUT', `Unexpected argument: ${token}`);

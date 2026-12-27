@@ -6,13 +6,14 @@ import { maskTin } from './tin.ts';
 import type { TinType } from './types.ts';
 
 const TIN_KEYS: ReadonlySet<string> = new Set([
-  'tin', 'ssn', 'ein', 'itin', 'payerTin', 'recipientTin', 'employeeSsn', 'issuerTin',
+  'tin', 'ssn', 'ein', 'itin', 'payertin', 'recipienttin', 'employeessn', 'issuertin', 'taxid',
 ]);
 const BANK_KEYS: ReadonlySet<string> = new Set([
-  'accountNumber', 'routingNumber', 'bankAccountNumber', 'bankRoutingNumber', 'account',
+  'accountnumber', 'routingnumber', 'bankaccountnumber', 'bankroutingnumber', 'account',
+  'acctnumber', 'acctno', 'accountno',
 ]);
 const STATE_KEYS: ReadonlySet<string> = new Set([
-  'stateEmployerId', 'stateEmployerAccountNumber', 'employerAccountNumber', 'stateAccountNumber',
+  'stateemployerid', 'stateemployeraccountnumber', 'employeraccountnumber', 'stateaccountnumber',
 ]);
 const LAST4 = 4;
 const RAW_SSN = /\b\d{3}-\d{2}-\d{4}\b/;
@@ -22,9 +23,15 @@ const RAW_SSN_ALL = /\b\d{3}-\d{2}-\d{4}\b/g;
 const RAW_EIN_ALL = /\b\d{2}-\d{7}\b/g;
 const RAW_NINE_ALL = /\b\d{9}\b/g;
 
+/** Lowercase a JSON key and strip `_` / `-` so account_number and acctNumber match. */
+export function normalizeArchiveKey(key: string): string {
+  return key.toLowerCase().replaceAll('_', '').replaceAll('-', '');
+}
+
 /** True when a JSON key holds a TIN, bank number, or state employer account. */
 export function isSensitiveArchiveKey(key: string): boolean {
-  return TIN_KEYS.has(key) || BANK_KEYS.has(key) || STATE_KEYS.has(key);
+  const normalized = normalizeArchiveKey(key);
+  return TIN_KEYS.has(normalized) || BANK_KEYS.has(normalized) || STATE_KEYS.has(normalized);
 }
 
 function digitsOnly(value: string): string {
@@ -39,13 +46,14 @@ function maskLast4(value: string): string {
 
 function tinTypeForKey(key: string, value: string, tinType: TinType | undefined): TinType {
   if (tinType === 'EIN' || tinType === 'SSN' || tinType === 'ITIN') return tinType;
-  if (key === 'ein' || key === 'payerTin' || key === 'issuerTin') return 'EIN';
+  const normalized = normalizeArchiveKey(key);
+  if (normalized === 'ein' || normalized === 'payertin' || normalized === 'issuertin') return 'EIN';
   if (digitsOnly(value).startsWith('9')) return 'ITIN';
   return 'SSN';
 }
 
 function maskSensitiveString(key: string, value: string, tinType: TinType | undefined): string {
-  if (TIN_KEYS.has(key)) return maskTin(value, tinTypeForKey(key, value, tinType));
+  if (TIN_KEYS.has(normalizeArchiveKey(key))) return maskTin(value, tinTypeForKey(key, value, tinType));
   return maskLast4(value);
 }
 
@@ -59,9 +67,18 @@ function objectTinType(value: Record<string, unknown>): TinType | undefined {
   return undefined;
 }
 
+function sensitiveText(value: unknown): string | undefined {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return undefined;
+}
+
 function maskLeaf(value: unknown, key: string | undefined, tinType: TinType | undefined): unknown {
+  if (key !== undefined && isSensitiveArchiveKey(key)) {
+    const text = sensitiveText(value);
+    if (text !== undefined) return maskSensitiveString(key, text, tinType);
+  }
   if (typeof value !== 'string') return value;
-  if (key !== undefined && isSensitiveArchiveKey(key)) return maskSensitiveString(key, value, tinType);
   return scrubRawPatterns(value);
 }
 

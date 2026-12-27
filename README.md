@@ -21,8 +21,9 @@ This repository is the MIT source for Sovereign eForms, a desktop-first eForms m
   - **IRS IRIS XML** (`exportIrisXml`): Pub 5718 A2A envelope (`IRTransmission` / `IRTransmissionManifest` / `IRSubmission1Grp`) in namespace `urn:us:gov:treasury:irs:ir`, official `Form1099*Detail` / `Form1098Detail` records, CF/SF state blocks, Original/Correction/Replacement packaging, SHA-256 manifest, and a masked Form 1096 control sheet. Schema packages are pinned per filing year: TY2025 `2025v3.1`, TY2026 `2026v1.2`, with ATS `SchemaVersionNum` `5.0.7` (**CPA REVIEW ITEM**).
   - **SSA EFW2** (`exportEfw2`): Exact 512-byte fixed-width records (`RA`, `RE`, `RW`, `RS`, `RT`, `RF`) verified for 512-char line length and balanced W-3 totals.
 - **Importers & Sovereign Suite Bridges**: Formula-injection-safe CSV import for QuickBooks/Sage exports, plus direct JSON bridge adapters for `sovereign-accounting` AP vendors and `sovereign-payroll` W-2 summaries.
+- **Effortless Setup**: Shared `entity-profile.json` (`sovereign.entity-profile.v1`) importer auto-fills payer/employer metadata for 1099, W-2, 1096, and W-3 creation. The reader is fail-closed (symlink, size, prototype-pollution, and schema checks) and always masks EIN/TIN values in errors and logs.
 - **Client-File Binding, YoY Rollover & Binder Export**: Optional `clientId` links payers, recipients, and filings to a client folder. Named-client queries, rollover, and binder export use exact `clientId` isolation, including file-id plus `clientId` lookups. `sef rollover` carries party identity into the next tax year without rewriting prior-year forms. Store schema v2 auto-migrates v1 files and keeps unknown form-box keys. `sef export-client-archive` writes a recursively masked, SHA-256-checked client binder; `sef verify-client-archive` fails closed on unmasked TINs, bank numbers, or checksum mismatch. Unknown clients return `NOT_FOUND`.
-- **Standalone CLI (`sef`) & Loopback-Only Flagship Web UI**: `127.0.0.1` server with the 4-pointed Sovereign Crown emblem, Dark Obsidian default + Crisp Paper-Light toggle (`localStorage`), `Ctrl+K` quick jump, a persistent **Replay Tutorial** button with an interactive onboarding tour, a 1099/W-2 batch review table, a printer calibration panel, W-9 governance board, preflight panel, 1-click export links, and X/Y mm printer-calibrated Copy B / Copy 2 HTML rendering.
+- **Standalone CLI (`sef`) & Loopback-Only Flagship Web UI**: `127.0.0.1` server (`sef ui --host --port --open/--no-open`) with the 4-pointed Sovereign Crown emblem, Dark Obsidian default + Crisp Paper-Light toggle (`localStorage`), `Ctrl+K` quick jump, a persistent **Replay Tutorial** button with an interactive onboarding tour, an entity-profile import panel, a 1099/W-2 batch review table, a printer calibration panel, W-9 governance board, preflight panel, 1-click export links, and X/Y mm printer-calibrated Copy B / Copy 2 HTML rendering.
 
 ## Quick Start
 
@@ -33,7 +34,9 @@ npm run verify
 
 ```bash
 sef init --data-dir ./my-firm --year 2026
-sef payer --data-dir ./my-firm --id p1 --name "Infinite Systems LLC" --ein 81-2345678 --street "100 Main St" --city "Lake Charles" --state LA --zip 70601 --tcc A1B2C --phone 3375550100
+sef profile import ./entity-profile.json --data-dir ./my-firm
+sef payer --data-dir ./my-firm --id p1 --entity-profile ./entity-profile.json --tcc A1B2C
+sef ui --data-dir ./my-firm --host 127.0.0.1 --port 8787 --no-open
 sef import-csv --data-dir ./my-firm --payer p1 --file ./vendors.csv
 sef preflight --data-dir ./my-firm --channel all
 sef export-iris --data-dir ./my-firm --out ./iris-2026.xml --type O --test T

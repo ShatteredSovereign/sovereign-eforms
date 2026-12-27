@@ -3,6 +3,23 @@
  */
 export { importFormsCsv, type CsvImportSummary } from './csv-import.ts';
 export {
+  applyEntityProfile,
+  ENTITY_PROFILE_MAX_BYTES,
+  ENTITY_PROFILE_SCHEMA,
+  importEntityProfileFile,
+  importEntityProfileValue,
+  loadEntityProfile,
+  maskProfileEin,
+  maskProfileText,
+  maskedProfileMessage,
+  readEntityProfileFile,
+  requirePayerId,
+  summarizeEntityProfile,
+  validateEntityProfile,
+  type EntityProfile,
+  type EntityProfileImportSummary,
+} from './entity-profile.ts';
+export {
   importAccountingApVendors,
   importPayrollW2Summaries,
   type AccountingApVendorRecord,

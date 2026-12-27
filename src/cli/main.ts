@@ -4,11 +4,10 @@
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EformsError } from '../core/index.ts';
+import { maskedProfileMessage } from '../import/index.ts';
 import { findPackageFacts } from '../support/package-facts.ts';
 import { parseCliArgs } from './args.ts';
-import { checkForUpdate } from './check-update.ts';
 import { cmdExportClientArchive, cmdRollover, cmdVerifyClientArchive } from './client-commands.ts';
-import { cmdWhatsNew } from './whats-new.ts';
 import {
   cmdExportEfw2,
   cmdExportIris,
@@ -16,11 +15,18 @@ import {
   cmdInit,
   cmdPayer,
   cmdPreflight,
+  cmdProfileImport,
   cmdUi,
 } from './commands.ts';
 import { assertCommandFlags, assertMetaCommandFlags } from './flags.ts';
-import { maybeEmitBuildAgeHint } from './update-notice.ts';
-import { BILLING_HELP, SUPPORT_INFO_HELP, trySupportOrBillingCommand } from './support-info-cli.ts';
+import {
+  BILLING_HELP,
+  checkForUpdate,
+  cmdWhatsNew,
+  maybeEmitBuildAgeHint,
+  SUPPORT_INFO_HELP,
+  trySupportOrBillingCommand,
+} from './meta-commands.ts';
 
 const CLI_VERSION = findPackageFacts(dirname(fileURLToPath(import.meta.url))).version;
 const VERSION_TOKENS: ReadonlySet<string> = new Set(['version', '--version', '-V', '-v']);
@@ -30,15 +36,16 @@ const HELP_TEXT = [
   `sovereign-eforms (sef) v${CLI_VERSION} — Local-first 1099 / 1098 / W-2 / W-3 & IRS IRIS / SSA EFW2 CLI`,
   'Commands:',
   '  init         --data-dir <dir> [--year 2025|2026]',
-  '  payer        --data-dir <dir> --id <id> --name <name> --ein <ein> --street <s> --city <c> --state <st> --zip <z> [--country <cc>] [--tcc <5-char>] [--phone <digits>] [--client <id>] [--engagement <id>]',
-  '  import-csv   --data-dir <dir> --payer <id> --file <path> [--year 2025|2026] [--client <id>]',
-  '  preflight    --data-dir <dir> [--year 2025|2026] [--channel all|iris|efw2]',
-  '  export-iris  --data-dir <dir> --out <file.xml> [--year 2025|2026] [--type O|C|R] [--test T|P] [--receipt <id>] [--phone <digits>] [--include-non-reportable]',
-  '  export-efw2  --data-dir <dir> --payer <id> --out <file.efw2> [--year 2025|2026]',
+  '  payer        --data-dir <dir> --id <id> --name <name> --ein <ein> --street <s> --city <c> --state <st> --zip <z> [--country <cc>] [--tcc <5-char>] [--phone <digits>] [--client <id>] [--engagement <id>] [--entity-profile <path>]',
+  '  profile      import <path> [--data-dir <dir>] [--id <payerId>]',
+  '  import-csv   --data-dir <dir> --payer <id> --file <path> [--year 2025|2026] [--client <id>] [--entity-profile <path>]',
+  '  preflight    --data-dir <dir> [--year 2025|2026] [--channel all|iris|efw2] [--entity-profile <path>]',
+  '  export-iris  --data-dir <dir> --out <file.xml> [--year 2025|2026] [--type O|C|R] [--test T|P] [--receipt <id>] [--phone <digits>] [--include-non-reportable] [--entity-profile <path>]',
+  '  export-efw2  --data-dir <dir> --payer <id> --out <file.efw2> [--year 2025|2026] [--entity-profile <path>]',
   '  rollover     --data-dir <dir> --from-year 2025 --to-year 2026 [--client <id>]',
   '  export-client-archive --data-dir <dir> --client <id> --out <dir> [--year 2025|2026]',
   '  verify-client-archive --file <client-archive.json>',
-  '  ui           --data-dir <dir> [--port <port>]',
+  '  ui           --data-dir <dir> [--host 127.0.0.1|localhost] [--port <port>] [--open|--no-open]',
   '  check-update (manual, zero telemetry; prints local changelog delta)',
   '  whats-new    [--all] [--peek] [--state <path>]',
   '  feedback     (print GitHub repository, star & issue links)',
@@ -52,6 +59,7 @@ type CommandHandler = (flags: ReadonlyMap<string, string>) => unknown;
 const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map([
   ['init', cmdInit],
   ['payer', cmdPayer],
+  ['profile', cmdProfileImport],
   ['import-csv', cmdImportCsv],
   ['preflight', cmdPreflight],
   ['export-iris', cmdExportIris],
@@ -89,8 +97,8 @@ async function executeHandler(
     return 0;
   } catch (err) {
     const payload = err instanceof EformsError
-      ? { error: err.code, message: err.message }
-      : { error: 'UNKNOWN', message: err instanceof Error ? err.message : String(err) };
+      ? { error: err.code, message: maskedProfileMessage(err.message) }
+      : { error: 'UNKNOWN', message: maskedProfileMessage(err instanceof Error ? err.message : String(err)) };
     writeStderr(`${JSON.stringify(payload)}\n`);
     return 1;
   }
@@ -98,8 +106,8 @@ async function executeHandler(
 
 function failCli(writeStderr: (text: string) => void, err: unknown): number {
   const payload = err instanceof EformsError
-    ? { error: err.code, message: err.message }
-    : { error: 'UNKNOWN', message: err instanceof Error ? err.message : String(err) };
+    ? { error: err.code, message: maskedProfileMessage(err.message) }
+    : { error: 'UNKNOWN', message: maskedProfileMessage(err instanceof Error ? err.message : String(err)) };
   writeStderr(`${JSON.stringify(payload)}\n`);
   return 1;
 }

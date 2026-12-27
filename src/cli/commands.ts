@@ -2,7 +2,7 @@
  * Standalone CLI command handlers for sovereign-eforms (sef).
  * Never leaks raw TINs to stdout; writes filing artifacts atomically to disk.
  */
-import { assertTaxYear, EformsError, readBoundedUtf8, TAX_YEAR_2026, writeJsonAtomic, writeTextAtomic, type TaxYear } from '../core/index.ts';
+import { assertTaxYear, readBoundedUtf8, TAX_YEAR_2026, writeJsonAtomic, writeTextAtomic, type TaxYear } from '../core/index.ts';
 import {
   bindPayerClient,
   initStore,
@@ -15,15 +15,17 @@ import {
 import { importFormsCsv } from '../import/index.ts';
 import { resolveModuleDataDir } from '../module-contract/index.ts';
 import { exportEfw2, exportIrisXml } from '../transmitters/index.ts';
-import { startEformsServer } from '../ui/index.ts';
 import { requireFlag } from './args.ts';
 import { assertEnumFlag } from './flags.ts';
+import { applyEntityProfileFlag, filingPayerId, optionalEntityProfile, payerInputFromFlags } from './profile-commands.ts';
+
+export { cmdProfileImport } from './profile-commands.ts';
+export { cmdUi } from './ui-launch.ts';
 
 const CHANNELS: ReadonlySet<string> = new Set(['all', 'iris', 'efw2']);
 const IRIS_TYPES: ReadonlySet<string> = new Set(['O', 'C', 'R']);
 const IRIS_TESTS: ReadonlySet<string> = new Set(['T', 'P']);
 const IRIS_CORRECTIONS: ReadonlySet<string> = new Set(['type1', 'type2']);
-const MAX_PORT = 65_535;
 
 function resolveDataDir(flags: ReadonlyMap<string, string>): string {
   const base = flags.get('data-dir') ?? '.sovereign-eforms';
@@ -47,25 +49,13 @@ export function cmdInit(flags: ReadonlyMap<string, string>): unknown {
 export function cmdPayer(flags: ReadonlyMap<string, string>): unknown {
   const dir = resolveDataDir(flags);
   const store = loadStore(dir);
-  const tcc = flags.get('tcc');
+  const profile = optionalEntityProfile(flags);
   const bso = flags.get('bso');
-  const phone = flags.get('phone');
   const clientId = flags.get('client');
   const engagementId = flags.get('engagement');
   const payer = upsertPayer(store, {
-    id: requireFlag(flags, 'id'),
-    legalName: requireFlag(flags, 'name'),
-    tin: requireFlag(flags, 'ein'),
-    address: {
-      street: requireFlag(flags, 'street'),
-      city: requireFlag(flags, 'city'),
-      state: requireFlag(flags, 'state'),
-      zip: requireFlag(flags, 'zip'),
-      ...(flags.has('country') ? { country: requireFlag(flags, 'country') } : {}),
-    },
-    ...(tcc !== undefined ? { irisTcc: tcc } : {}),
+    ...payerInputFromFlags(flags, profile),
     ...(bso !== undefined ? { bsoUserId: bso } : {}),
-    ...(phone !== undefined ? { phone } : {}),
     ...(clientId !== undefined ? { clientId } : {}),
     ...(engagementId !== undefined ? { engagementId } : {}),
   });
@@ -75,6 +65,7 @@ export function cmdPayer(flags: ReadonlyMap<string, string>): unknown {
     legalName: payer.legalName,
     maskedTin: maskTin(payer.tin, 'EIN'),
     cfsfEnabled: payer.cfsfEnabled,
+    ...(payer.dbaName !== undefined ? { dbaName: payer.dbaName } : {}),
     ...(payer.clientId !== undefined ? { clientId: payer.clientId } : {}),
   };
 }
@@ -84,7 +75,8 @@ export function cmdImportCsv(flags: ReadonlyMap<string, string>): unknown {
   const dir = resolveDataDir(flags);
   const store = loadStore(dir);
   const csvText = readBoundedUtf8(requireFlag(flags, 'file'));
-  const payerId = requireFlag(flags, 'payer');
+  const profile = applyEntityProfileFlag(store, flags);
+  const payerId = filingPayerId(flags, profile);
   const clientId = flags.get('client');
   if (clientId !== undefined) bindPayerClient(store, payerId, clientId);
   const summary = importFormsCsv(store, payerId, resolveYear(flags, store.settings.taxYear), csvText);
@@ -96,6 +88,7 @@ export function cmdImportCsv(flags: ReadonlyMap<string, string>): unknown {
 export function cmdPreflight(flags: ReadonlyMap<string, string>): unknown {
   const dir = resolveDataDir(flags);
   const store = loadStore(dir);
+  if (applyEntityProfileFlag(store, flags) !== undefined) saveStore(dir, store);
   const rawCh = assertEnumFlag(flags.get('channel') ?? 'all', CHANNELS, 'channel') ?? 'all';
   const channel = rawCh === 'iris' || rawCh === 'efw2' ? rawCh : 'all';
   return runPreflight(store, resolveYear(flags, store.settings.taxYear), channel);
@@ -127,6 +120,7 @@ function irisCliOptions(flags: ReadonlyMap<string, string>): NonNullable<Paramet
 export function cmdExportIris(flags: ReadonlyMap<string, string>): unknown {
   const dir = resolveDataDir(flags);
   const store = loadStore(dir);
+  if (applyEntityProfileFlag(store, flags) !== undefined) saveStore(dir, store);
   const outPath = requireFlag(flags, 'out');
   const result = exportIrisXml(store, resolveYear(flags, store.settings.taxYear), irisCliOptions(flags));
   writeTextAtomic(outPath, result.xml);
@@ -139,20 +133,12 @@ export function cmdExportIris(flags: ReadonlyMap<string, string>): unknown {
 export function cmdExportEfw2(flags: ReadonlyMap<string, string>): unknown {
   const dir = resolveDataDir(flags);
   const store = loadStore(dir);
+  const profile = applyEntityProfileFlag(store, flags);
+  if (profile !== undefined) saveStore(dir, store);
   const outPath = requireFlag(flags, 'out');
-  const result = exportEfw2(store, requireFlag(flags, 'payer'), resolveYear(flags, store.settings.taxYear));
+  const result = exportEfw2(store, filingPayerId(flags, profile), resolveYear(flags, store.settings.taxYear));
   writeTextAtomic(outPath, result.content);
   writeJsonAtomic(`${outPath}.manifest.json`, result.manifest);
   return { outPath, manifest: result.manifest };
 }
 
-/** Start the loopback-only 127.0.0.1 Web UI server. */
-export async function cmdUi(flags: ReadonlyMap<string, string>): Promise<unknown> {
-  const dir = resolveDataDir(flags);
-  const port = Number(flags.get('port') ?? '0');
-  if (!Number.isSafeInteger(port) || port < 0 || port > MAX_PORT) {
-    throw new EformsError('INVALID_INPUT', 'Invalid --port: expected an integer 0..65535'); // fail-closed CLI port
-  }
-  const { url } = await startEformsServer({ dataDir: dir, port });
-  return { url, bind: '127.0.0.1' };
-}

@@ -142,7 +142,7 @@ function assertNoClientCollision(
   id: string,
 ): void {
   if (previousClientId === undefined) return;
-  if (nextClientId === previousClientId) return;
+  if (nextClientId === undefined || nextClientId === previousClientId) return;
   fail('INVALID_INPUT', `${kind} ${id} belongs to client ${previousClientId}`);
 }
 
