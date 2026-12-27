@@ -53,6 +53,7 @@ const BASE_CSS = [
   'a.btn:hover{border-color:var(--accent);} a{color:var(--accent);}',
   '.ok{color:var(--emerald);font-weight:600;} .warn{color:var(--gold);font-weight:600;} .err{color:var(--danger);font-weight:600;}',
   'label{font-size:.78rem;color:var(--ink-muted);flex:1;min-width:140px;}',
+  '#license-key{width:100%;max-width:640px;background:var(--bg-canvas);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:9px 11px;font-size:.9rem;font-family:inherit;margin-top:6px;}',
   '.grid .card{margin-bottom:0;}',
 ].join('\n');
 

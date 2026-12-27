@@ -14,6 +14,7 @@ import {
 import { escapeHtml } from './brand.ts';
 import { THEME_BOOT_SCRIPT, renderClientScript } from './client-script.ts';
 import { ENTITY_PROFILE_SCRIPT, renderEntityProfilePanel } from './entity-profile-panel.ts';
+import { LICENSE_CLIENT_SCRIPT, renderLicensePanelHtml, type DashboardLicenseView } from './license-panel.ts';
 import { CALIBRATION_SCRIPT, renderBatchFormsPanel, renderCalibrationPanel } from './panels.ts';
 import { TUTORIAL_STORAGE_KEY, renderOverlays, renderTopbar } from './shell-chrome.ts';
 import { renderStylesheet } from './styles.ts';
@@ -79,18 +80,25 @@ function renderExports(store: EformsStore): string {
 }
 
 /** Render the Flagship Sovereign eForms dashboard HTML. */
-export function renderDashboardHtml(store: EformsStore, companyName = 'Sovereign eForms', selectedPayerId?: string): string {
+export function renderDashboardHtml(
+  store: EformsStore,
+  companyName = 'Sovereign eForms',
+  selectedPayerId?: string,
+  licenseView?: DashboardLicenseView,
+): string {
   const taxYear = store.settings.taxYear;
   const irisReport = runPreflight(store, taxYear, 'iris');
   const efw2Report = runPreflight(store, taxYear, 'efw2');
   const html = [
     '<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<meta name="csrf-token" content="${escapeHtml(licenseView?.csrf ?? '')}">`,
     `<script>${THEME_BOOT_SCRIPT}</script>`,
     `<title>${escapeHtml(dashboardTitle(store, companyName, selectedPayerId))}</title><style>${renderStylesheet()}</style></head><body>`,
     renderTopbar(`${companyName} · Tax Year ${taxYear} · Loopback-Only · Zero Telemetry`),
     '<main>',
     renderCards(store),
+    renderLicensePanelHtml(licenseView),
     renderEntityProfilePanel(store),
     renderExports(store),
     renderBatchFormsPanel(store),
@@ -100,7 +108,7 @@ export function renderDashboardHtml(store: EformsStore, companyName = 'Sovereign
     renderCalibrationPanel(store),
     '</main>',
     renderOverlays(),
-    `<script>${renderClientScript(TUTORIAL_STORAGE_KEY)}</script><script>${CALIBRATION_SCRIPT}</script><script>${ENTITY_PROFILE_SCRIPT}</script></body></html>`,
+    `<script>${renderClientScript(TUTORIAL_STORAGE_KEY)}</script><script>${CALIBRATION_SCRIPT}</script><script>${ENTITY_PROFILE_SCRIPT}</script><script>${LICENSE_CLIENT_SCRIPT}</script></body></html>`,
   ].join('');
   return injectBillingPanel(injectSupportInfoPanel(html, getSupportInfo({ taxPackVersion: '2026.1' })), 'eforms');
 }

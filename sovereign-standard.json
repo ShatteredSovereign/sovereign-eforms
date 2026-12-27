@@ -29,7 +29,8 @@
       "src/cli/changelog-delta.ts",
       "src/cli/profile-commands.ts",
       "src/cli/ui-launch.ts",
-      "src/cli/meta-commands.ts"
+      "src/cli/meta-commands.ts",
+      "src/cli/license-command.ts"
     ]
   }
 }

@@ -21,6 +21,7 @@ import { applyEntityProfileFlag, filingPayerId, optionalEntityProfile, payerInpu
 
 export { cmdProfileImport } from './profile-commands.ts';
 export { cmdUi } from './ui-launch.ts';
+export { cmdLicense, LICENSE_HELP } from './license-command.ts';
 
 const CHANNELS: ReadonlySet<string> = new Set(['all', 'iris', 'efw2']);
 const IRIS_TYPES: ReadonlySet<string> = new Set(['O', 'C', 'R']);

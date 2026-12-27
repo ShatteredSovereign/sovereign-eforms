@@ -4,7 +4,10 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { EformsError, type VaultKeyOptions } from '../core/index.ts';
 import { maskedProfileMessage } from '../import/entity-profile.ts';
+import { resolveLicensePublicKey } from '../support/license-public-key.ts';
+import { createCsrfToken } from './csrf.ts';
 import { assertProfileContentLength, handleEntityProfilePost } from './entity-profile-route.ts';
+import { handleLicenseDelete, handleLicensePost, type LicenseRouteContext } from './license-routes.ts';
 import { assertLoopbackHost, assertUiPort, isLoopbackHostHeader, loopbackUrl } from './loopback.ts';
 import { routeGet, type ServerState } from './server-routes.ts';
 
@@ -14,6 +17,7 @@ export interface EformsServerOptions extends VaultKeyOptions {
   readonly companyName?: string;
   readonly port?: number;
   readonly host?: string;
+  readonly licensePublicKey?: string | null;
 }
 
 const HTTP_BAD_REQUEST = 400;
@@ -53,6 +57,29 @@ function handleProfilePost(req: IncomingMessage, res: ServerResponse, state: Ser
   void handleEntityProfilePost(req, res, state.dataDir, state.vaultOptions);
 }
 
+function licenseCtx(state: ServerState): LicenseRouteContext {
+  return {
+    csrfToken: state.csrfToken,
+    origin: state.origin,
+    licensePublicKey: state.licensePublicKey,
+    dataDir: state.dataDir,
+  };
+}
+
+function handleLicenseMutation(req: IncomingMessage, res: ServerResponse, state: ServerState): boolean {
+  const path = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
+  if (path !== '/api/license') return false;
+  if (req.method === 'POST') {
+    void handleLicensePost(req, res, licenseCtx(state));
+    return true;
+  }
+  if (req.method === 'DELETE') {
+    void handleLicenseDelete(req, res, licenseCtx(state));
+    return true;
+  }
+  return false;
+}
+
 function handleHttpRequest(req: IncomingMessage, res: ServerResponse, state: ServerState): void {
   if (!isLoopbackHostHeader(req.headers.host)) {
     send(res, HTTP_BAD_REQUEST, 'application/json; charset=utf-8', JSON.stringify({ error: 'Loopback Host header required' }));
@@ -63,6 +90,7 @@ function handleHttpRequest(req: IncomingMessage, res: ServerResponse, state: Ser
     handleProfilePost(req, res, state);
     return;
   }
+  if (handleLicenseMutation(req, res, state)) return;
   if (req.method !== 'GET') {
     send(res, HTTP_METHOD_NOT_ALLOWED, 'application/json; charset=utf-8', JSON.stringify({ error: 'Method not allowed' }));
     return;
@@ -72,6 +100,11 @@ function handleHttpRequest(req: IncomingMessage, res: ServerResponse, state: Ser
   } catch (err) {
     sendError(res, err);
   }
+}
+
+function resolveUiPublicKey(options: EformsServerOptions): string | null {
+  if (options.licensePublicKey !== undefined) return options.licensePublicKey;
+  return resolveLicensePublicKey();
 }
 
 function boundPort(server: Server): number {
@@ -89,17 +122,28 @@ function listenLoopback(server: Server, port: number, host: string): Promise<voi
 /** Start the loopback-only HTTP server for Sovereign eForms. */
 export async function startEformsServer(
   options: EformsServerOptions,
-): Promise<{ readonly server: Server; readonly url: string; readonly host: string; readonly port: number }> {
+): Promise<{
+  readonly server: Server;
+  readonly url: string;
+  readonly host: string;
+  readonly port: number;
+  readonly csrfToken: string;
+}> {
   const host = assertLoopbackHost(options.host);
   const port = assertUiPort(options.port !== undefined ? String(options.port) : undefined);
   const state: ServerState = {
     dataDir: options.dataDir,
     companyName: options.companyName ?? 'Sovereign eForms',
     vaultOptions: pickVaultOptions(options),
+    csrfToken: createCsrfToken(),
+    licensePublicKey: resolveUiPublicKey(options),
+    origin: '',
   };
   const server = createServer((req, res) => { handleHttpRequest(req, res, state); });
   await listenLoopback(server, port, host);
   server.ref();
   const actualPort = boundPort(server);
-  return { server, url: loopbackUrl(host, actualPort), host, port: actualPort };
+  const url = loopbackUrl(host, actualPort);
+  state.origin = url;
+  return { server, url, host, port: actualPort, csrfToken: state.csrfToken };
 }

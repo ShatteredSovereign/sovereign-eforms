@@ -6,3 +6,4 @@
 - CLI binary: `sef` (`sovereign-eforms`)
 - Contracts: `sovereign.module.v1`, `sovereign.eforms.v1`
 - License: MIT
+- Offline license: `sef license status|activate|deactivate` and loopback `GET/POST/DELETE /api/license`
