@@ -1,6 +1,6 @@
 /**
  * Fail-closed reader for sovereign.entity-profile.v1 files.
- * Rejects symlinks, non-regular files, and payloads over 256 KiB before parse.
+ * Rejects symlinks, non-regular files, and payloads over 64 KiB before parse.
  * EIN/TIN values in read errors are always masked to last-4.
  */
 import { closeSync, constants as fsConstants, fstatSync, lstatSync, openSync, readFileSync, realpathSync } from 'node:fs';
@@ -8,13 +8,14 @@ import { resolve } from 'node:path';
 import { EformsError, fail, parseJsonSafe } from '../core/index.ts';
 import { maskTin, sanitizeLogText } from '../domain/tin.ts';
 
-/** Maximum accepted entity-profile.json size in bytes. */
-export const ENTITY_PROFILE_MAX_BYTES = 256 * 1024;
+/** Maximum accepted entity-profile.json size in bytes (64 KiB). */
+export const ENTITY_PROFILE_MAX_BYTES = 64 * 1024;
 
 const RAW_NINE = /\b\d{9}\b/g;
 const RAW_EIN = /\b\d{2}-\d{7}\b/g;
 const RAW_SSN = /\b\d{3}-\d{2}-\d{4}\b/g;
 const HAS_RAW_TIN = /(?:\b\d{3}-\d{2}-\d{4}\b|\b\d{2}-\d{7}\b|\b\d{9}\b)/;
+const LAST4 = 4;
 
 /** Mask hyphenated and 9-digit TIN patterns to last-4 display form. */
 export function maskProfileText(raw: string): string {
@@ -27,6 +28,13 @@ export function maskProfileText(raw: string): string {
 /** Mask a profile EIN for CLI, UI, and audit summaries. */
 export function maskProfileEin(raw: string): string {
   return maskTin(raw, 'EIN');
+}
+
+/** Mask a state or payroll account number as `****XXXX`. */
+export function maskProfileAccount(raw: string): string {
+  const cleaned = raw.replaceAll(/\s+/g, '');
+  if (cleaned.length < LAST4) return '****';
+  return `****${cleaned.slice(-LAST4)}`;
 }
 
 /** Mask text and replace any residual raw TIN with a generic failure string. */

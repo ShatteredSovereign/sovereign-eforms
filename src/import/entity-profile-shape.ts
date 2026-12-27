@@ -2,8 +2,6 @@
  * Shared object, key, and field readers for sovereign.entity-profile.v1 documents.
  */
 import { assertNonEmptyText, assertSafeId, fail, stripBidiAndControl } from '../core/index.ts';
-import { sanitizePostalAddress } from '../domain/identity.ts';
-import type { PostalAddress } from '../domain/types.ts';
 
 const FORBIDDEN_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -31,6 +29,12 @@ export function walkForbiddenProfileKeys(value: unknown): void {
   }
 }
 
+/** Deep-clone a JSON value while rejecting prototype-pollution keys. */
+export function cloneProfileJson(value: unknown): unknown {
+  walkForbiddenProfileKeys(value);
+  return JSON.parse(JSON.stringify(value)) as unknown;
+}
+
 /** Read an optional trimmed string field. */
 export function optionalProfileString(raw: unknown, key: string): string | undefined {
   const obj = asProfileObject(raw, 'entity-profile');
@@ -41,11 +45,13 @@ export function optionalProfileString(raw: unknown, key: string): string | undef
   return cleaned.length === 0 ? undefined : cleaned;
 }
 
-/** Read a required trimmed string field. */
-export function requiredProfileString(raw: unknown, key: string): string {
-  const value = optionalProfileString(raw, key);
-  if (value === undefined) fail('INVALID_INPUT', `Missing required entity-profile field: ${key}`);
-  return value;
+/** Read the first present alias among keys. */
+export function optionalAliasedString(raw: unknown, keys: readonly string[]): string | undefined {
+  for (const key of keys) {
+    const value = optionalProfileString(raw, key);
+    if (value !== undefined) return value;
+  }
+  return undefined;
 }
 
 /** Prefer nested payer/employer objects; otherwise treat the root as the party. */
@@ -59,21 +65,6 @@ export function nestedProfileParty(raw: unknown): unknown {
   if (payer !== undefined) return asProfileObject(payer, 'payer');
   if (employer !== undefined) return asProfileObject(employer, 'employer');
   return root;
-}
-
-/** Read a nested or flat postal address from a profile party. */
-export function readProfileAddress(raw: unknown): PostalAddress {
-  const party = asProfileObject(raw, 'entity-profile');
-  const nested = party['address'];
-  const src = nested !== undefined ? asProfileObject(nested, 'address') : party;
-  const country = optionalProfileString(src, 'country');
-  return sanitizePostalAddress({
-    street: requiredProfileString(src, 'street'),
-    city: requiredProfileString(src, 'city'),
-    state: requiredProfileString(src, 'state'),
-    zip: requiredProfileString(src, 'zip'),
-    ...(country !== undefined ? { country } : {}),
-  });
 }
 
 /** Validate an optional profile email. */
@@ -92,4 +83,9 @@ export function optionalProfileId(raw: string | undefined): string | undefined {
 /** Validate an optional IRIS TCC. */
 export function optionalProfileTcc(raw: string | undefined): string | undefined {
   return raw === undefined ? undefined : assertNonEmptyText(raw, 'irisTcc', MAX_TCC_LEN).toUpperCase();
+}
+
+/** Copy a defined optional field onto a target object. */
+export function putDefined<T extends object, K extends keyof T>(target: T, key: K, value: T[K] | undefined): void {
+  if (value !== undefined) target[key] = value;
 }

@@ -50,7 +50,9 @@ export {
 export {
   applyEntityProfile, ENTITY_PROFILE_MAX_BYTES, ENTITY_PROFILE_SCHEMA, importAccountingApVendors,
   importEntityProfileFile, importEntityProfileValue, importFormsCsv, importPayrollW2Summaries,
-  loadEntityProfile, maskProfileEin, maskProfileText, readEntityProfileFile, validateEntityProfile,
+  loadEntityProfile, maskProfileAccount, maskProfileEin, maskProfileText, maskProfileValue,
+  readEntityProfileFile, serializeEntityProfile, validateEntityProfile,
+  writeEntityProfileFile,
   type AccountingApVendorRecord, type CsvImportSummary, type EntityProfile,
   type EntityProfileImportSummary, type PayrollW2BridgeRecord,
 } from './import/index.ts';

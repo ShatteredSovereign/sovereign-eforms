@@ -4,11 +4,19 @@
  */
 import { fail } from '../core/index.ts';
 import { upsertPayer, type EformsStore, type PayerRecord } from '../domain/index.ts';
-import { maskProfileEin, readEntityProfileFile } from './entity-profile-read.ts';
+import { maskProfileAccount, maskProfileEin, readEntityProfileFile } from './entity-profile-read.ts';
 import { validateEntityProfile, type EntityProfile } from './entity-profile-validate.ts';
 
-export { ENTITY_PROFILE_MAX_BYTES, maskProfileEin, maskProfileText, maskedProfileMessage, readEntityProfileFile } from './entity-profile-read.ts';
+export {
+  ENTITY_PROFILE_MAX_BYTES,
+  maskProfileAccount,
+  maskProfileEin,
+  maskProfileText,
+  maskedProfileMessage,
+  readEntityProfileFile,
+} from './entity-profile-read.ts';
 export { ENTITY_PROFILE_SCHEMA, validateEntityProfile, type EntityProfile } from './entity-profile-validate.ts';
+export { maskProfileValue, serializeEntityProfile, writeEntityProfileFile } from './entity-profile-write.ts';
 
 /** Masked import summary safe for stdout, UI status, and logs. */
 export interface EntityProfileImportSummary {
@@ -20,11 +28,22 @@ export interface EntityProfileImportSummary {
   readonly dbaName?: string;
   readonly email?: string;
   readonly phone?: string;
+  readonly stateRegistrations?: readonly { readonly state: string; readonly accountType: string; readonly accountNumber: string }[];
 }
 
 function resolvePayerId(profile: EntityProfile, override: string | undefined): string {
   if (override !== undefined && override.trim().length > 0) return override.trim();
   return profile.payerId ?? 'p1';
+}
+
+function requireFilingEin(profile: EntityProfile): string {
+  if (profile.ein === undefined) fail('INVALID_INPUT', 'entity-profile ein is required to create a payer');
+  return profile.ein;
+}
+
+function requireFilingAddress(profile: EntityProfile): NonNullable<EntityProfile['address']> {
+  if (profile.address === undefined) fail('ADDRESS_INVALID', 'entity-profile address is required to create a payer');
+  return profile.address;
 }
 
 /** Apply validated profile metadata onto the store as the filing payer/employer. */
@@ -36,17 +55,28 @@ export function applyEntityProfile(
   return upsertPayer(store, {
     id: resolvePayerId(profile, payerId),
     legalName: profile.legalName,
-    tin: profile.ein,
-    address: profile.address,
+    tin: requireFilingEin(profile),
+    address: requireFilingAddress(profile),
     ...(profile.phone !== undefined ? { phone: profile.phone } : {}),
     ...(profile.dbaName !== undefined ? { dbaName: profile.dbaName } : {}),
     ...(profile.email !== undefined ? { email: profile.email } : {}),
     ...(profile.irisTcc !== undefined ? { irisTcc: profile.irisTcc } : {}),
+    ...(profile.clientId !== undefined ? { clientId: profile.clientId } : {}),
   });
+}
+
+function maskedRegistrations(profile: EntityProfile): EntityProfileImportSummary['stateRegistrations'] {
+  if (profile.stateRegistrations === undefined) return undefined;
+  return profile.stateRegistrations.map((row) => ({
+    state: row.state,
+    accountType: row.accountType,
+    accountNumber: maskProfileAccount(row.accountNumber),
+  }));
 }
 
 /** Build a masked summary for CLI stdout and UI status text. */
 export function summarizeEntityProfile(payer: PayerRecord, profile: EntityProfile): EntityProfileImportSummary {
+  const registrations = maskedRegistrations(profile);
   return {
     ok: true,
     schemaVersion: profile.schemaVersion,
@@ -56,6 +86,7 @@ export function summarizeEntityProfile(payer: PayerRecord, profile: EntityProfil
     ...(payer.dbaName !== undefined ? { dbaName: payer.dbaName } : {}),
     ...(payer.email !== undefined ? { email: payer.email } : {}),
     ...(payer.phone !== undefined ? { phone: payer.phone } : {}),
+    ...(registrations !== undefined ? { stateRegistrations: registrations } : {}),
   };
 }
 
