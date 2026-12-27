@@ -14,7 +14,7 @@ import {
 } from '../domain/index.ts';
 import { importFormsCsv } from '../import/index.ts';
 import { resolveModuleDataDir } from '../module-contract/index.ts';
-import { exportEfw2, exportIrisXml } from '../transmitters/index.ts';
+import { exportEfw2 } from '../transmitters/index.ts';
 import { requireFlag } from './args.ts';
 import { assertEnumFlag } from './flags.ts';
 import { applyEntityProfileFlag, filingPayerId, optionalEntityProfile, payerInputFromFlags } from './profile-commands.ts';
@@ -24,9 +24,6 @@ export { cmdUi } from './ui-launch.ts';
 export { cmdLicense, LICENSE_HELP } from './license-command.ts';
 
 const CHANNELS: ReadonlySet<string> = new Set(['all', 'iris', 'efw2']);
-const IRIS_TYPES: ReadonlySet<string> = new Set(['O', 'C', 'R']);
-const IRIS_TESTS: ReadonlySet<string> = new Set(['T', 'P']);
-const IRIS_CORRECTIONS: ReadonlySet<string> = new Set(['type1', 'type2']);
 
 function resolveDataDir(flags: ReadonlyMap<string, string>): string {
   const base = flags.get('data-dir') ?? '.sovereign-eforms';
@@ -93,41 +90,6 @@ export function cmdPreflight(flags: ReadonlyMap<string, string>): unknown {
   const rawCh = assertEnumFlag(flags.get('channel') ?? 'all', CHANNELS, 'channel') ?? 'all';
   const channel = rawCh === 'iris' || rawCh === 'efw2' ? rawCh : 'all';
   return runPreflight(store, resolveYear(flags, store.settings.taxYear), channel);
-}
-
-function irisTypeFlags(flags: ReadonlyMap<string, string>): Pick<NonNullable<Parameters<typeof exportIrisXml>[2]>, 'transmissionTypeCd' | 'testCd' | 'correctionKind'> {
-  const type = assertEnumFlag(flags.get('type'), IRIS_TYPES, 'type');
-  const test = assertEnumFlag(flags.get('test'), IRIS_TESTS, 'test');
-  const kind = assertEnumFlag(flags.get('correction'), IRIS_CORRECTIONS, 'correction');
-  return {
-    ...(type === 'O' || type === 'C' || type === 'R' ? { transmissionTypeCd: type } : {}),
-    ...(test === 'T' || test === 'P' ? { testCd: test } : {}),
-    ...(kind === 'type1' || kind === 'type2' ? { correctionKind: kind } : {}),
-  };
-}
-
-function irisCliOptions(flags: ReadonlyMap<string, string>): NonNullable<Parameters<typeof exportIrisXml>[2]> {
-  const receipt = flags.get('receipt');
-  const phone = flags.get('phone');
-  return {
-    ...irisTypeFlags(flags),
-    ...(receipt !== undefined ? { originalReceiptId: receipt } : {}),
-    ...(phone !== undefined ? { contactPhone: phone } : {}),
-    ...(flags.get('include-non-reportable') === 'true' ? { includeNonReportable: true } : {}),
-  };
-}
-
-/** Export deterministic IRS IRIS XML + SHA-256 manifest and Form 1096 summary atomically to disk. */
-export function cmdExportIris(flags: ReadonlyMap<string, string>): unknown {
-  const dir = resolveDataDir(flags);
-  const store = loadStore(dir);
-  if (applyEntityProfileFlag(store, flags) !== undefined) saveStore(dir, store);
-  const outPath = requireFlag(flags, 'out');
-  const result = exportIrisXml(store, resolveYear(flags, store.settings.taxYear), irisCliOptions(flags));
-  writeTextAtomic(outPath, result.xml);
-  writeJsonAtomic(`${outPath}.manifest.json`, result.manifest);
-  writeJsonAtomic(`${outPath}.form1096.json`, result.form1096);
-  return { outPath, manifest: result.manifest, form1096: result.form1096 };
 }
 
 /** Export exact 512-byte SSA EFW2 file + SHA-256 manifest atomically to disk. */

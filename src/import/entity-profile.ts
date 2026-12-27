@@ -4,6 +4,7 @@
  */
 import { fail } from '../core/index.ts';
 import { upsertPayer, type EformsStore, type PayerRecord } from '../domain/index.ts';
+import { ADDRESS_INCOMPLETE_MESSAGE } from './entity-profile-address.ts';
 import { maskProfileAccount, maskProfileEin, readEntityProfileFile } from './entity-profile-read.ts';
 import { validateEntityProfile, type EntityProfile } from './entity-profile-validate.ts';
 
@@ -42,7 +43,7 @@ function requireFilingEin(profile: EntityProfile): string {
 }
 
 function requireFilingAddress(profile: EntityProfile): NonNullable<EntityProfile['address']> {
-  if (profile.address === undefined) fail('ADDRESS_INVALID', 'entity-profile address is required to create a payer');
+  if (profile.address === undefined) fail('ADDRESS_INVALID', ADDRESS_INCOMPLETE_MESSAGE);
   return profile.address;
 }
 

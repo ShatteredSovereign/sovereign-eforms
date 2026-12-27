@@ -1,9 +1,15 @@
 /**
- * Address parsers for sovereign.entity-profile.v1, including legacy street/zip aliases.
+ * Address parsers for sovereign.entity-profile.v1, including legacy street/zip aliases
+ * and single-line US mailing strings such as "128 Oliver St, Lake Charles, LA 70607".
  */
 import { fail, stripBidiAndControl } from '../core/index.ts';
 import type { PostalAddress } from '../domain/types.ts';
+import { parseUsSingleLineAddress } from './entity-profile-address-line.ts';
 import { asProfileObject, optionalProfileString } from './entity-profile-shape.ts';
+
+/** Actionable ADDRESS_INVALID text when a filing address cannot be normalized. */
+export const ADDRESS_INCOMPLETE_MESSAGE =
+  'ADDRESS_INVALID: expected street, city, 2-letter state, and 5-digit ZIP';
 
 /** Canonical postal address exposed by the shared entity profile. */
 export interface EntityProfileAddress {
@@ -30,6 +36,11 @@ function optionalAddressField(src: Record<string, unknown>, keys: readonly strin
   return undefined;
 }
 
+function parsedAddressResult(canonical: EntityProfileAddress, raw: unknown): ParsedProfileAddress {
+  const filing = filingAddressFrom(canonical, undefined);
+  return filing === undefined ? { canonical, raw } : { canonical, filing, raw };
+}
+
 function addressFromObject(src: Record<string, unknown>, raw: unknown): ParsedProfileAddress {
   const line1 = optionalAddressField(src, ['line1', 'street']);
   const line2 = optionalProfileString(src, 'line2');
@@ -46,8 +57,7 @@ function addressFromObject(src: Record<string, unknown>, raw: unknown): ParsedPr
     ...(postalCode !== undefined ? { postalCode } : {}),
     ...(country !== undefined ? { country } : {}),
   };
-  const filing = filingAddressFrom(canonical, undefined);
-  return filing === undefined ? { canonical, raw } : { canonical, filing, raw };
+  return parsedAddressResult(canonical, raw);
 }
 
 /** Map a canonical address onto the eForms PostalAddress shape when complete. */
@@ -71,7 +81,8 @@ export function filingAddressFrom(
 function addressFromString(raw: string): ParsedProfileAddress {
   const line1 = stripBidiAndControl(raw);
   if (line1.length === 0) fail('INVALID_INPUT', 'address must be a non-empty string');
-  return { canonical: { line1 }, raw };
+  const parsed = parseUsSingleLineAddress(line1);
+  return parsed === undefined ? { canonical: { line1 }, raw } : parsedAddressResult(parsed, raw);
 }
 
 function hasFlatAddress(party: Record<string, unknown>): boolean {

@@ -103,12 +103,22 @@ describe('canonical sovereign.entity-profile.v1 checklist', () => {
     assert.equal(legacy.canonicalAddress?.line1, '200 Oak');
     assert.equal(legacy.canonicalAddress?.postalCode, '70501');
     assert.equal(legacy.address?.street, '200 Oak');
-    const asString = validateEntityProfile(goldenFixture({ address: '300 Pine St, Lafayette LA' }));
-    assert.equal(asString.canonicalAddress?.line1, '300 Pine St, Lafayette LA');
-    assert.equal(asString.addressRaw, '300 Pine St, Lafayette LA');
-    assert.equal(asString.address, undefined);
+    const asString = validateEntityProfile(goldenFixture({
+      address: '128 Oliver St, Lake Charles, LA 70607',
+    }));
+    assert.equal(asString.canonicalAddress?.line1, '128 Oliver St');
+    assert.equal(asString.canonicalAddress?.city, 'Lake Charles');
+    assert.equal(asString.canonicalAddress?.state, 'LA');
+    assert.equal(asString.canonicalAddress?.postalCode, '70607');
+    assert.equal(asString.address?.street, '128 Oliver St');
+    assert.equal(asString.address?.zip, '70607');
+    assert.equal(asString.addressRaw, '128 Oliver St, Lake Charles, LA 70607');
     const roundTrip = serializeEntityProfile(asString);
-    assert.equal(roundTrip['address'], '300 Pine St, Lafayette LA');
+    assert.equal(roundTrip['address'], '128 Oliver St, Lake Charles, LA 70607');
+    const incomplete = validateEntityProfile(goldenFixture({ address: '300 Pine St, Lafayette LA' }));
+    assert.equal(incomplete.canonicalAddress?.line1, '300 Pine St, Lafayette LA');
+    assert.equal(incomplete.address, undefined);
+    assert.equal(serializeEntityProfile(incomplete)['address'], '300 Pine St, Lafayette LA');
   });
 
   it('3. normalizes entityType aliases in memory and preserves disk spelling', () => {

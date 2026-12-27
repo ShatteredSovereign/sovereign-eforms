@@ -10,7 +10,6 @@ import { parseCliArgs } from './args.ts';
 import { cmdExportClientArchive, cmdRollover, cmdVerifyClientArchive } from './client-commands.ts';
 import {
   cmdExportEfw2,
-  cmdExportIris,
   cmdImportCsv,
   cmdInit,
   cmdLicense,
@@ -20,6 +19,7 @@ import {
   cmdUi,
   LICENSE_HELP,
 } from './commands.ts';
+import { cmdExportIris } from './iris-export-cli.ts';
 import { assertCommandFlags, assertMetaCommandFlags } from './flags.ts';
 import {
   BILLING_HELP,
@@ -42,7 +42,7 @@ const HELP_TEXT = [
   '  profile      import <path> [--data-dir <dir>] [--id <payerId>]',
   '  import-csv   --data-dir <dir> --payer <id> --file <path> [--year 2025|2026] [--client <id>] [--entity-profile <path>]',
   '  preflight    --data-dir <dir> [--year 2025|2026] [--channel all|iris|efw2] [--entity-profile <path>]',
-  '  export-iris  --data-dir <dir> --out <file.xml> [--year 2025|2026] [--type O|C|R] [--test T|P] [--receipt <id>] [--phone <digits>] [--include-non-reportable] [--entity-profile <path>]',
+  '  export-iris  --data-dir <dir> --out <file.xml> [--year 2025|2026] [--type O|C|R] [--test T|P] [--tcc <5-char>] [--receipt <id>] [--phone <digits>] [--include-non-reportable] [--entity-profile <path>]',
   '  export-efw2  --data-dir <dir> --payer <id> --out <file.efw2> [--year 2025|2026] [--entity-profile <path>]',
   '  rollover     --data-dir <dir> --from-year 2025 --to-year 2026 [--client <id>]',
   '  export-client-archive --data-dir <dir> --client <id> --out <dir> [--year 2025|2026]',
