@@ -16,7 +16,7 @@ export const EFORMS_MANIFEST: ModuleManifest = {
   moduleContractTag: EFORMS_CONTRACT_TAG,
   id: 'eforms',
   name: 'Information Returns (eForms)',
-  version: '0.1.0',
+  version: '0.2.0',
   description: 'Standalone & bolt-in 1099-NEC/MISC/INT/DIV/R/K, 1098, W-2/W-3, W-9/TIN governance, IRS IRIS XML, and SSA EFW2 transmitter.',
   required: false,
   defaultEnabled: true,

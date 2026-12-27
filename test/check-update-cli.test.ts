@@ -49,13 +49,13 @@ function sampleResult(overrides: Partial<UpdateCheckResult> = {}): UpdateCheckRe
 
 describe('sef check-update output formats', { concurrency: 1 }, () => {
   it('prints human-readable text by default and structured JSON only with --json', async () => {
-    mockRegistry('0.2.0');
+    mockRegistry('0.9.0');
     const plain = await capture(['check-update']);
     assert.equal(plain.code, 0);
     assert.equal(plain.stderr, '');
     assert.throws(() => JSON.parse(plain.stdout), 'default check-update output should not be JSON');
     assert.ok(plain.stdout.includes(`Current version: ${CURRENT_VERSION}`));
-    assert.ok(plain.stdout.includes('Latest version: 0.2.0'));
+    assert.ok(plain.stdout.includes('Latest version: 0.9.0'));
     assert.ok(plain.stdout.includes('Update status: Update available'));
     assert.ok(plain.stdout.includes("What's New") || plain.stdout.includes('No documented changes'));
     assert.equal(plain.stdout.startsWith('{'), false);
@@ -65,7 +65,7 @@ describe('sef check-update output formats', { concurrency: 1 }, () => {
     const parsed = JSON.parse(json.stdout) as UpdateCheckResult;
     assert.equal(parsed.packageName, 'sovereign-eforms');
     assert.equal(parsed.currentVersion, CURRENT_VERSION);
-    assert.equal(parsed.latestVersion, '0.2.0');
+    assert.equal(parsed.latestVersion, '0.9.0');
     assert.equal(parsed.updateAvailable, true);
     assert.equal(typeof parsed.note, 'string');
     assert.equal(typeof parsed.whatsNew, 'string');
@@ -92,7 +92,7 @@ describe('sef check-update output formats', { concurrency: 1 }, () => {
   it('formats sample results as text or JSON without contacting the registry', () => {
     const result = sampleResult();
     const text = formatUpdateCheckText(result);
-    assert.ok(text.includes('Current version: 0.1.0'));
+    assert.ok(text.includes('Current version: 0.2.0'));
     assert.ok(text.includes('Latest version: 0.2.0'));
     assert.ok(text.includes('Update status: Update available'));
     assert.ok(text.includes('Added sample feature'));

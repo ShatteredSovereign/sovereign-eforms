@@ -110,7 +110,7 @@ describe('changelog delta and What\'s New state', () => {
   it('attaches a local changelog delta to user-initiated check-update and runs whats-new', async () => {
     const markdown = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
     const up = await checkForUpdate(
-      () => Promise.resolve(new Response(JSON.stringify({ version: '0.2.0' }), { status: 200 })),
+      () => Promise.resolve(new Response(JSON.stringify({ version: '0.9.0' }), { status: 200 })),
       markdown,
     );
     assert.equal(up.updateAvailable, true);

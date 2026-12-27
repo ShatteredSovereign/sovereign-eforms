@@ -213,9 +213,9 @@ describe('transmitters, importers, calibrated copies, Web UI & CLI', () => {
     assert.equal(maybeEmitBuildAgeHint(false, false, (l) => hints.push(l), oldNow), false);
     assert.equal(maybeEmitBuildAgeHint(true, true, (l) => hints.push(l), oldNow), false);
 
-    const up = await checkForUpdate(() => Promise.resolve(new Response(JSON.stringify({ version: '0.2.0' }), { status: 200 })));
+    const up = await checkForUpdate(() => Promise.resolve(new Response(JSON.stringify({ version: '0.9.0' }), { status: 200 })));
     assert.equal(up.updateAvailable, true);
-    const same = await checkForUpdate(() => Promise.resolve(new Response(JSON.stringify({ version: '0.1.0' }), { status: 200 })));
+    const same = await checkForUpdate(() => Promise.resolve(new Response(JSON.stringify({ version: '0.2.0' }), { status: 200 })));
     assert.equal(same.updateAvailable, false);
     const errRes = await checkForUpdate(() => Promise.resolve(new Response('', { status: 503 })));
     assert.equal(errRes.latestVersion, null);

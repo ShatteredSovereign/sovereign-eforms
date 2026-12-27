@@ -1,6 +1,6 @@
 {
   "name": "sovereign-eforms",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Standalone local-first 1099, 1098, W-2/W-3, W-9/TIN governance, IRS IRIS XML & SSA EFW2 information returns engine with sovereign.module.v1 bolt-in for sovereign-accounting. Built with Grok Build.",
   "license": "MIT",
   "author": "Tyler Tolbert",
