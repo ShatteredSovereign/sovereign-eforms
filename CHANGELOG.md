@@ -20,6 +20,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ### Bug fixes
 
+- Canonical `sovereign.entity-profile.v1` files from `sovereign-accounting` (`taxIds.ein`, nested `address`, `contact.phone` / `contact.email`) now load as payer EIN, name, address, and contact details. Flat legacy payer JSON (`ein`, `name`, `street`, `zip`) remains accepted.
+- Loopback UI CSRF checks accept Chrome `Origin: null` posts when `Sec-Fetch-Site: same-origin` or Referer matches the bound origin, alongside the CSRF token.
 - Client binder export previously masked only top-level payer and recipient TINs and returned an empty archive for an unknown client.
 - Named-client recipient lists previously pulled other-client recipients through shared filings. Untagged filings are no longer treated as belonging to a named client.
 - Repeat rollover no longer carries inner records whose `clientId` does not match the requested client file, and a colliding file id owned by another client is never returned.

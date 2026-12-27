@@ -2,16 +2,12 @@
  * Identity field parsers for sovereign.entity-profile.v1: schema, names, EIN, entityType.
  */
 import { fail, stripBidiAndControl } from '../core/index.ts';
-import { assertPartyTin } from '../domain/identity.ts';
-import { formatTin } from '../domain/tin.ts';
-import { maskProfileEin } from './entity-profile-read.ts';
 import { asProfileObject, optionalAliasedString, optionalProfileString } from './entity-profile-shape.ts';
 
 /** Canonical schema tag for shared Sovereign entity profiles. */
 export const ENTITY_PROFILE_SCHEMA = 'sovereign.entity-profile.v1';
 
 const MAX_NAME_LEN = 200;
-const EIN_FORMAT = /^(?:\d{9}|\d{2}-\d{7})$/;
 const CANONICAL_TYPES: ReadonlySet<string> = new Set([
   'sole_prop', 'smllc', 'partnership', 's_corp', 'c_corp', 'llc_multi', 'nonprofit', 'trust', 'individual',
 ]);
@@ -72,30 +68,6 @@ export function readLegalName(party: unknown, root: unknown): string {
 export function readDbaName(party: unknown, root: unknown): string | undefined {
   const name = optionalAliasedString(party, ['dbaName', 'dba']) ?? optionalAliasedString(root, ['dbaName', 'dba']);
   return name === undefined ? undefined : boundedName(name, 'dbaName');
-}
-
-function normalizeEinValue(raw: string): string {
-  const cleaned = stripBidiAndControl(raw);
-  if (!EIN_FORMAT.test(cleaned)) {
-    fail('TIN_INVALID', `ein must be 9 digits or XX-XXXXXXX (${maskProfileEin(cleaned)})`);
-  }
-  const digits = assertPartyTin(cleaned, 'EIN');
-  return formatTin(digits, 'EIN');
-}
-
-function optionalEinField(raw: unknown, key: 'ein' | 'tin'): string | undefined {
-  const value = optionalProfileString(raw, key);
-  return value === undefined ? undefined : normalizeEinValue(value);
-}
-
-/** Read optional ein/tin from party or root; both present and different fail closed. */
-export function readProfileEin(party: unknown, root: unknown): string | undefined {
-  const partyEin = optionalEinField(party, 'ein') ?? optionalEinField(party, 'tin');
-  const rootEin = optionalEinField(root, 'ein') ?? optionalEinField(root, 'tin');
-  if (partyEin !== undefined && rootEin !== undefined && partyEin !== rootEin) {
-    fail('TIN_INVALID', 'ein and tin must match');
-  }
-  return partyEin ?? rootEin;
 }
 
 function normalizeTypeToken(raw: string): string {
