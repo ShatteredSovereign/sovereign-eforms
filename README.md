@@ -4,7 +4,7 @@ Standalone local-first **1099 / 1098 / W-2 / W-3 information returns**, **W-9 & 
 
 ## Part of Infinite Systems
 
-This repository is the MIT source for Sovereign eForms, a desktop-first eForms module from Infinite Systems. The installed edition prepares information returns on your computer. Optional assistance uses **BYOK AI**: you bring your own API key for a major provider.
+This repository is the public, source-available source for Sovereign eForms, a desktop-first eForms module from Infinite Systems. The installed edition prepares information returns on your computer. Optional assistance uses **BYOK AI**: you bring your own API key for a major provider.
 
 - [Desktop product page](https://infinitesystems.org/products/eforms)
 - [Live interactive browser sandbox (no signup required)](https://infinitesystems.org/demo/eforms)
@@ -67,4 +67,6 @@ sef license activate SOV1.example.signature --data-dir ./my-firm
 
 ## License
 
-MIT. Copyright (c) 2026 Tyler Tolbert / Infinite Systems LLC.
+**Source-Available (Infinite Systems Commercial License)** — public and auditable for inspection and math verification; production/commercial use requires a Sovereign Suite license from https://infinitesystems.org.
+
+Copyright (c) 2026 Infinite Systems, LLC. See [LICENSE](LICENSE).
