@@ -4,7 +4,7 @@ Standalone local-first **1099 / 1098 / W-2 / W-3 information returns**, **W-9 & 
 
 ## Part of Infinite Systems
 
-This repository is the MIT source for Sovereign eForms, a desktop-first eForms module from Infinite Systems. The installed edition prepares information returns on your computer. Optional assistance uses **BYOK AI**: you bring your own API key for a major provider.
+This repository is the public, source-available source for Sovereign eForms, a desktop-first eForms module from Infinite Systems. The installed edition prepares information returns on your computer. Optional assistance uses **BYOK AI**: you bring your own API key for a major provider.
 
 - [Desktop product page](https://infinitesystems.org/products/eforms)
 - [Live interactive browser sandbox (no signup required)](https://infinitesystems.org/demo/eforms)
@@ -25,6 +25,8 @@ This repository is the MIT source for Sovereign eForms, a desktop-first eForms m
 - **Client-File Binding, YoY Rollover & Binder Export**: Optional `clientId` links payers, recipients, and filings to a client folder. Named-client queries, rollover, and binder export use exact `clientId` isolation, including file-id plus `clientId` lookups. `sef rollover` carries party identity into the next tax year without rewriting prior-year forms. Store schema v2 auto-migrates v1 files and keeps unknown form-box keys. `sef export-client-archive` writes a recursively masked, SHA-256-checked client binder; `sef verify-client-archive` fails closed on unmasked TINs, bank numbers, or checksum mismatch. Unknown clients return `NOT_FOUND`.
 - **Standalone CLI (`sef`) & Loopback-Only Flagship Web UI**: `127.0.0.1` server (`sef ui --host --port --open/--no-open`) with the 4-pointed Sovereign Crown emblem, Dark Obsidian default + Crisp Paper-Light toggle (`localStorage`), `Ctrl+K` quick jump, a persistent **Replay Tutorial** button with an interactive onboarding tour, an entity-profile import panel, a 1099/W-2 batch review table, a printer calibration panel, W-9 governance board, preflight panel, 1-click export links, and X/Y mm printer-calibrated Copy B / Copy 2 HTML rendering.
 - **Offline License Activation**: Infinite Systems LLC production Ed25519 public key is embedded. Buyers run `sef license activate <SOV1-key>` or paste the key into the local License & Updates panel. Verification is offline, stores only the signed token plus non-PII claims, and never phones home. Override with `--public-key-file` or `SOVEREIGN_LICENSE_PUBLIC_KEY` for tests and air-gapped custom keys.
+
+> **Source-Available for public code audit, math verification, and non-commercial evaluation.** This repository is part of Sovereign Suite, which is commercial software, not a free MIT npm package. For production or commercial use, get the official Sovereign Suite desktop installer and a license at https://infinitesystems.org.
 
 ## Quick Start
 
@@ -67,4 +69,6 @@ sef license activate SOV1.example.signature --data-dir ./my-firm
 
 ## License
 
-MIT. Copyright (c) 2026 Tyler Tolbert / Infinite Systems LLC.
+**Source-Available (Infinite Systems Commercial License)** — public and auditable for inspection and math verification; production/commercial use requires a Sovereign Suite license from https://infinitesystems.org.
+
+Copyright (c) 2026 Infinite Systems, LLC. See [LICENSE](LICENSE).
