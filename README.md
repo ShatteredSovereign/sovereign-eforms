@@ -26,6 +26,8 @@ This repository is the public, source-available source for Sovereign eForms, a d
 - **Standalone CLI (`sef`) & Loopback-Only Flagship Web UI**: `127.0.0.1` server (`sef ui --host --port --open/--no-open`) with the 4-pointed Sovereign Crown emblem, Dark Obsidian default + Crisp Paper-Light toggle (`localStorage`), `Ctrl+K` quick jump, a persistent **Replay Tutorial** button with an interactive onboarding tour, an entity-profile import panel, a 1099/W-2 batch review table, a printer calibration panel, W-9 governance board, preflight panel, 1-click export links, and X/Y mm printer-calibrated Copy B / Copy 2 HTML rendering.
 - **Offline License Activation**: Infinite Systems LLC production Ed25519 public key is embedded. Buyers run `sef license activate <SOV1-key>` or paste the key into the local License & Updates panel. Verification is offline, stores only the signed token plus non-PII claims, and never phones home. Override with `--public-key-file` or `SOVEREIGN_LICENSE_PUBLIC_KEY` for tests and air-gapped custom keys.
 
+> **Source-Available for public code audit, math verification, and non-commercial evaluation.** This repository is part of Sovereign Suite, which is commercial software, not a free MIT npm package. For production or commercial use, get the official Sovereign Suite desktop installer and a license at https://infinitesystems.org.
+
 ## Quick Start
 
 ```bash
