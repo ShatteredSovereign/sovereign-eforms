@@ -21,7 +21,7 @@ export function renderEntityProfilePanel(store: EformsStore): string {
     currentPayerSummary(store),
     '<div class="row">',
     '<label>entity-profile.json<br><input id="entity-profile-file" type="file" accept="application/json,.json" /></label>',
-    '<label>&nbsp;<br><button id="entity-profile-import" type="button" class="btn-accent">Import Profile</button></label>',
+    '<label><button id="entity-profile-import" type="button" class="btn-accent">Import Profile</button></label>',
     '</div>',
     '<p class="hint" id="entity-profile-status">EIN values stay masked as **-***XXXX in every status message.</p>',
     '</section>',
