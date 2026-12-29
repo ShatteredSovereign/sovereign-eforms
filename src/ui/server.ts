@@ -1,6 +1,7 @@
 /**
  * Standalone local HTTP server bound strictly to loopback (zero telemetry, zero external calls).
  */
+import { handleRecipientImport } from './recipient-import-route.ts';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { EformsError, type VaultKeyOptions } from '../core/index.ts';
 import { maskedProfileMessage } from '../import/entity-profile.ts';
@@ -80,6 +81,14 @@ function handleLicenseMutation(req: IncomingMessage, res: ServerResponse, state:
   return false;
 }
 
+function handleAdditionalMutation(req: IncomingMessage, res: ServerResponse, state: ServerState, path: string): boolean {
+  if (req.method === 'POST' && path === '/api/recipients/import') {
+    void handleRecipientImport(req, res, state);
+    return true;
+  }
+  return handleLicenseMutation(req, res, state);
+}
+
 function handleHttpRequest(req: IncomingMessage, res: ServerResponse, state: ServerState): void {
   if (!isLoopbackHostHeader(req.headers.host)) {
     send(res, HTTP_BAD_REQUEST, 'application/json; charset=utf-8', JSON.stringify({ error: 'Loopback Host header required' }));
@@ -90,7 +99,7 @@ function handleHttpRequest(req: IncomingMessage, res: ServerResponse, state: Ser
     handleProfilePost(req, res, state);
     return;
   }
-  if (handleLicenseMutation(req, res, state)) return;
+  if (handleAdditionalMutation(req, res, state, path)) return;
   if (req.method !== 'GET') {
     send(res, HTTP_METHOD_NOT_ALLOWED, 'application/json; charset=utf-8', JSON.stringify({ error: 'Method not allowed' }));
     return;

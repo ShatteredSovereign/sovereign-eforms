@@ -128,7 +128,7 @@ describe('adversarial edge cases & branch coverage', () => {
     upsertRecipient(empty, { id: 'r1', legalName: 'Pending Rec', tin: '123-45-6789', tinType: 'SSN', address: { street: '2 St', city: 'LC', state: 'LA', zip: '70601' }, w9Status: 'pending' });
     recordForm(empty, { id: 'n1', taxYear: 2026, payerId: 'p1', recipientId: 'r1', payload: { formType: '1099-NEC', nonemployeeCompCents: 300_000, federalTaxWithheldCents: 0 } });
     const withBwh = renderDashboardHtml(empty);
-    assert.ok(withBwh.includes('24% §3406'));
+    assert.ok(withBwh.includes('24% backup withholding'));
 
     const copyNaN = renderRecipientCopyHtml(empty.forms[0]!, empty.payers[0]!, empty.recipients[0]!, { offsetXMm: Number.NaN, offsetYMm: 999 });
     assert.ok(copyNaN.includes('translate(0mm, 50mm)'));

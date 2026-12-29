@@ -8,7 +8,7 @@ import { escapeHtml } from './brand.ts';
 function currentPayerSummary(store: EformsStore): string {
   const payer = store.payers[0];
   if (payer === undefined) {
-    return '<p class="muted">No payer loaded yet. Import <span class="mono">entity-profile.json</span> to pre-fill 1099 / W-2 / 1096 / W-3 employer fields.</p>';
+    return '<p class="muted">No payer has been added yet. Import your saved business profile, or add the payer when you import recipients.</p>';
   }
   const dba = payer.dbaName !== undefined ? ` · DBA ${escapeHtml(payer.dbaName)}` : '';
   return `<p>Current payer: <strong>${escapeHtml(payer.legalName)}</strong>${dba} · EIN <span class="mono">${escapeHtml(maskTin(payer.tin, 'EIN'))}</span></p>`;
@@ -17,13 +17,13 @@ function currentPayerSummary(store: EformsStore): string {
 /** Render the entity-profile import panel with masked payer status. */
 export function renderEntityProfilePanel(store: EformsStore): string {
   return [
-    '<section class="card" id="entity-profile"><h2>Effortless Setup · Entity Profile</h2>',
+    '<section class="card" id="entity-profile"><h2>Business profile</h2>',
     currentPayerSummary(store),
     '<div class="row">',
-    '<label>entity-profile.json<br><input id="entity-profile-file" type="file" accept="application/json,.json" /></label>',
-    '<label><button id="entity-profile-import" type="button" class="btn-accent">Import Profile</button></label>',
+    '<label>Saved business profile<br><input id="entity-profile-file" type="file" accept="application/json,.json" /></label>',
+    '<label><button id="entity-profile-import" type="button" class="btn-accent">Import business profile</button></label>',
     '</div>',
-    '<p class="hint" id="entity-profile-status">EIN values stay masked as **-***XXXX in every status message.</p>',
+    '<p class="hint" id="entity-profile-status">Only the last four digits of employer identification numbers are shown.</p>',
     '</section>',
   ].join('');
 }
@@ -37,14 +37,14 @@ export const ENTITY_PROFILE_SCRIPT = `(function () {
   function show(text) { status.textContent = text; }
   btn.addEventListener('click', function () {
     var file = input.files && input.files[0];
-    if (!file) { show('Choose an entity-profile.json file first.'); return; }
+    if (!file) { show('Choose your saved business profile file first.'); return; }
     file.text().then(function (raw) {
       return fetch('/api/entity-profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: raw });
     }).then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
       .then(function (out) {
-        if (!out.ok) { show(String(out.body && out.body.error ? out.body.error : 'Import failed')); return; }
+        if (!out.ok) { show('The business profile could not be imported. Check that you selected a complete business profile and try again.'); return; }
         show('Imported ' + out.body.legalName + ' (' + out.body.maskedTin + '). Reloading…');
         window.location.reload();
-      }).catch(function () { show('Import failed'); });
+      }).catch(function () { show('The business profile could not be imported. Try again.'); });
   });
 })();`;

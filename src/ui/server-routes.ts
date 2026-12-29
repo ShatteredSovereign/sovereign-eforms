@@ -1,6 +1,7 @@
 /**
  * Loopback GET route helpers for the Sovereign eForms dashboard.
  */
+import { RECIPIENT_TEMPLATE } from './recipient-import-panel.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { TaxYear, VaultKeyOptions } from '../core/index.ts';
 import { loadStore, maskTin, runPreflight, verifyAuditChain, type EformsStore } from '../domain/index.ts';
@@ -103,6 +104,10 @@ function staticRoutes(send: SendFn): ReadonlyMap<string, (ctx: RouteCtx) => void
   return new Map([
     ['/', (c) => { send(c.res, HTTP_OK, 'text/html; charset=utf-8', dashboardHtml(c.state, c.store, selectedPayerId(c.url))); }],
     ['/eforms', (c) => { send(c.res, HTTP_OK, 'text/html; charset=utf-8', dashboardHtml(c.state, c.store, selectedPayerId(c.url))); }],
+    ['/api/recipients/template', (c) => {
+      c.res.setHeader('Content-Disposition', 'attachment; filename="Recipient import template.csv"');
+      send(c.res, HTTP_OK, 'text/csv; charset=utf-8', RECIPIENT_TEMPLATE);
+    }],
     ['/api/summary', (c) => { send(c.res, HTTP_OK, 'application/json; charset=utf-8', buildMaskedSummary(c.store)); }],
     ['/api/preflight', (c) => { send(c.res, HTTP_OK, 'application/json; charset=utf-8', JSON.stringify(runPreflight(c.store, c.store.settings.taxYear, 'all'))); }],
     ['/api/export/iris', (c) => { handleExportRoute(send, c, '/api/export/iris'); }],

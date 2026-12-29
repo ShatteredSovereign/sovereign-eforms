@@ -110,7 +110,7 @@ describe('loopback UI host validation and browser launcher', () => {
       try {
         const html = await (await fetch(url)).text();
         assert.ok(html.includes('id="entity-profile"'));
-        assert.ok(html.includes('Import Profile'));
+        assert.ok(html.includes('Import business profile'));
         const imported = await fetch(`${url}/api/entity-profile`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

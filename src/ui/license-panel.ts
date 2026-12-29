@@ -37,8 +37,11 @@ function statusLabel(status: ActiveLicenseStatus): string {
   return `Activated ${status.tier}`;
 }
 
-function row(label: string, value: string): string {
-  return `<div class="mono">${escapeHtml(label)}: ${escapeHtml(value)}</div>`;
+const SIGNING_KEY_HELP = 'Identifies the key used to sign your license without revealing the license key itself.';
+
+function row(label: string, value: string, tip?: string): string {
+  const help = tip ? ` title="${escapeHtml(tip)}" tabindex="0" aria-label="${escapeHtml(label + ': ' + value + '. ' + tip)}"` : '';
+  return `<div${help}>${escapeHtml(label)}: ${escapeHtml(value)}</div>`;
 }
 
 /** Dashboard license view: current PII-free status plus the CSRF token for activation. */
@@ -65,7 +68,7 @@ export function renderLicensePanelHtml(view: DashboardLicenseView = defaultLicen
     row('Seats', display(status.seats)),
     row('Updates until', display(status.updatesUntil)),
     row('License type', status.licenseType),
-    row('Key fingerprint', display(status.keyFingerprint)),
+    row('Signing key ID', display(status.keyFingerprint), SIGNING_KEY_HELP),
     `<p class="hint" data-testid="license-notice">${escapeHtml(status.notice)}</p>`,
     '</div>',
     '<form id="license-activate-form">',
@@ -99,12 +102,12 @@ export const LICENSE_CLIENT_SCRIPT = `(function () {
     var label = status.status === 'community' ? 'Community / Free' : ('Activated ' + (status.tier || ''));
     if (status.status === 'perpetual-fallback') label = 'Activated ' + (status.tier || '') + ' (perpetual fallback)';
     if (status.status === 'tampered') label = 'Tampered activation record';
-    box.innerHTML = '<div class="mono">Status: ' + esc(label) + '</div>'
-      + '<div class="mono">Tier: ' + esc(status.status === 'community' ? 'Community / Free' : (status.tier || 'free')) + '</div>'
-      + '<div class="mono">Seats: ' + esc(status.seats == null ? 'none' : String(status.seats)) + '</div>'
-      + '<div class="mono">Updates until: ' + esc(status.updatesUntil == null ? 'none' : status.updatesUntil) + '</div>'
-      + '<div class="mono">License type: ' + esc(status.licenseType || 'community') + '</div>'
-      + '<div class="mono">Key fingerprint: ' + esc(status.keyFingerprint == null ? 'none' : status.keyFingerprint) + '</div>'
+    box.innerHTML = '<div class="license-detail">Status: ' + esc(label) + '</div>'
+      + '<div class="license-detail">Tier: ' + esc(status.status === 'community' ? 'Community / Free' : (status.tier || 'free')) + '</div>'
+      + '<div class="license-detail">Seats: ' + esc(status.seats == null ? 'none' : String(status.seats)) + '</div>'
+      + '<div class="license-detail">Updates until: ' + esc(status.updatesUntil == null ? 'none' : status.updatesUntil) + '</div>'
+      + '<div class="license-detail">License type: ' + esc(status.licenseType || 'community') + '</div>'
+      + '<div title="${SIGNING_KEY_HELP}" tabindex="0">Signing key ID: ' + esc(status.keyFingerprint == null ? 'none' : status.keyFingerprint) + '</div>'
       + '<p class="hint">' + esc(status.notice || '') + '</p>';
   }
   function esc(value) {
@@ -125,7 +128,7 @@ export const LICENSE_CLIENT_SCRIPT = `(function () {
           if (input) input.value = '';
           if (!out.ok) { show(out.body && out.body.error ? String(out.body.error) : 'License activation failed.', true); return; }
           renderStatus(out.body);
-          show('License activated. Fingerprint ' + (out.body.keyFingerprint || ''), false);
+          show('License activated. Signing key ID: ' + (out.body.keyFingerprint || ''), false);
         }).catch(function () { show('License activation failed.', true); });
     });
   }
