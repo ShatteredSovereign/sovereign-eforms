@@ -58,7 +58,13 @@ function renderPreflightList(report: PreflightReport): string {
   if (issues.length === 0) {
     return '<p class="ok">All preflight checks passed. Ready for IRS IRIS XML / SSA EFW2 export.</p>';
   }
-  return `<ul>${issues.map((i) => `<li class="${i.severity === 'blocker' ? 'err' : 'warn'}">[${escapeHtml(i.code)}] ${escapeHtml(i.entityId)}: ${escapeHtml(i.message)}</li>`).join('')}</ul>`;
+  return '<ul>' + issues.map((i) => {
+    const message = i.code === 'NO_ACTIVE_FORMS'
+      ? i.message.replace(/iris/gi, '1099').replace(/efw2/gi, 'W-2')
+      : i.message;
+    const subject = i.entityId && i.entityId !== 'batch' ? escapeHtml(i.entityId) + ': ' : '';
+    return '<li class="' + (i.severity === 'blocker' ? 'err' : 'warn') + '">' + subject + escapeHtml(message) + '</li>';
+  }).join('') + '</ul>';
 }
 
 function renderCards(store: EformsStore): string {
@@ -95,7 +101,7 @@ export function renderDashboardHtml(
     `<meta name="csrf-token" content="${escapeHtml(licenseView?.csrf ?? '')}">`,
     `<script>${THEME_BOOT_SCRIPT}</script>`,
     `<title>${escapeHtml(dashboardTitle(store, companyName, selectedPayerId))}</title><style>${renderStylesheet()}</style></head><body>`,
-    renderTopbar(`${companyName} · Tax Year ${taxYear} · Loopback-Only · Zero Telemetry`),
+    renderTopbar(`${companyName} · Tax Year ${taxYear} · Works privately offline`),
     '<main>',
     renderCards(store),
     renderLicensePanelHtml(licenseView),
