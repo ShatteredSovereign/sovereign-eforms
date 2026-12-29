@@ -13,6 +13,10 @@ function displayNames(store: EformsStore): ReadonlyMap<string, string> {
 }
 
 const FILING_MESSAGES: readonly (readonly [RegExp, string])[] = [
+  [/^Invalid payer EIN:/i, 'Check the payer employer identification number.'],
+  [/^Invalid recipient /i, 'Check the recipient tax identification number and type.'],
+  [/^Social Security wages exceed /i, 'Social Security wages exceed the annual limit for this tax year.'],
+  [/^Medicare tax \(.* differs from statutory calculation/i, 'Medicare tax differs from the expected amount. Review the calculation.'],
   [/^W-9 status is .*backup withholding applies$/i, 'The recipient W-9 has not been verified. Backup withholding of 24% applies.'],
   [/^IRIS\/EFW2 filing currently requires a US mailing address$/i, 'Electronic filing currently requires a US mailing address.'],
   [/^Referenced payer missing$/i, 'The payer for this form could not be found.'],
