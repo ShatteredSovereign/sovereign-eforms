@@ -7,6 +7,7 @@ import { importRecipientsFromScreen, type ImportPayer, type RecipientImportInput
 import { csrfFromRequest, csrfTokensMatch, isSameOriginRequest } from './csrf.ts';
 import type { ServerState } from './server-routes.ts';
 
+const SUPPORTED_TAX_YEARS: readonly number[] = [2025, 2026];
 const MAX_BYTES = 2 * 1024 * 1024;
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -48,25 +49,37 @@ function parseInput(raw: string): RecipientImportInput {
   const filename = textField(data, 'filename');
   if (!/\.csv$/i.test(filename)) return bad('Choose a CSV spreadsheet. In Excel, use Save As and select CSV.');
   const year = data['taxYear'];
-  if (year !== 2025 && year !== 2026) return bad('Choose tax year 2025 or 2026.');
+  if (!SUPPORTED_TAX_YEARS.includes(Number(year)) || typeof year !== 'number') return bad('Choose tax year 2025 or 2026.');
   const csv = textField(data, 'csv');
   return { csv, payer: payerFrom(data), taxYear: assertTaxYear(year) };
 }
 
+class BodyCollector {
+  private readonly chunks: Buffer[] = [];
+  private size = 0;
+  failed = false;
+
+  add(chunk: Buffer): boolean {
+    this.size += chunk.length;
+    if (this.size > MAX_BYTES) {
+      this.failed = true;
+      this.chunks.length = 0;
+    } else if (!this.failed) this.chunks.push(chunk);
+    return !this.failed;
+  }
+
+  text(): string {
+    return Buffer.concat(this.chunks).toString('utf8');
+  }
+}
+
 function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    let size = 0;
-    let failed = false;
+    const body = new BodyCollector();
     req.on('data', (chunk: Buffer) => {
-      size += chunk.length;
-      if (size > MAX_BYTES) {
-        failed = true;
-        chunks.length = 0;
-        reject(new EformsError('INVALID_INPUT', 'This spreadsheet is too large. Split it into files smaller than 2 MB.'));
-      } else if (!failed) chunks.push(chunk);
+      if (!body.add(chunk)) reject(new EformsError('INVALID_INPUT', 'This spreadsheet is too large. Split it into files smaller than 2 MB.'));
     });
-    req.on('end', () => { if (!failed) resolve(Buffer.concat(chunks).toString('utf8')); });
+    req.on('end', () => { if (!body.failed) resolve(body.text()); });
     req.on('error', reject);
   });
 }

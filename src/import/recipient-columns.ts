@@ -70,6 +70,7 @@ export function readRecipientRows(text: string): RecipientRow[] {
   });
 }
 
+/** Read a spreadsheet column, returning an empty string when absent. */
 export function value(row: ReadonlyMap<string, string>, key: string): string {
   return row.get(key) ?? '';
 }

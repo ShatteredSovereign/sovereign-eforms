@@ -1,7 +1,7 @@
-import { handleRecipientImport } from './recipient-import-route.ts';
 /**
  * Standalone local HTTP server bound strictly to loopback (zero telemetry, zero external calls).
  */
+import { handleRecipientImport } from './recipient-import-route.ts';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { EformsError, type VaultKeyOptions } from '../core/index.ts';
 import { maskedProfileMessage } from '../import/entity-profile.ts';

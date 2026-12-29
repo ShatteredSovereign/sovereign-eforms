@@ -9,9 +9,9 @@ import {
   runPreflight,
   verifyAuditChain,
   type EformsStore,
-  type PreflightReport,
 } from '../domain/index.ts';
 import { escapeHtml } from './brand.ts';
+import { renderPreflightList } from './preflight-list.ts';
 import { THEME_BOOT_SCRIPT, renderClientScript } from './client-script.ts';
 import { ENTITY_PROFILE_SCRIPT, renderEntityProfilePanel } from './entity-profile-panel.ts';
 import { LICENSE_CLIENT_SCRIPT, renderLicensePanelHtml, type DashboardLicenseView } from './license-panel.ts';
@@ -52,48 +52,6 @@ function renderRecipientRows(store: EformsStore): string {
       return `<tr><td>${escapeHtml(/^recipient-[0-9a-f-]{36}$/.test(r.id) ? String(index + 1) : r.id)}</td><td>${escapeHtml(r.legalName)}</td><td class="mono">${escapeHtml(masked)}</td><td>${escapeHtml(r.w9Status)}</td><td>${bwh}</td></tr>`;
     })
     .join('');
-}
-
-function displayNames(store: EformsStore): ReadonlyMap<string, string> {
-  const names = new Map<string, string>();
-  for (const person of [...store.payers, ...store.recipients]) names.set(person.id, person.legalName);
-  store.forms.forEach((form, i) => {
-    const recipient = names.get(form.recipientId);
-    names.set(form.id, recipient ? form.payload.formType + ' for ' + recipient : 'Form ' + String(i + 1));
-  });
-  return names;
-}
-
-const FILING_MESSAGES: readonly (readonly [RegExp, string])[] = [
-  [/Valid 5-character IRS TCC is required for 1099\/1098 transmission/i, 'A five-character IRS transmitter code is required before sending 1099 or 1098 forms to the IRS.'],
-  [/IRS SMEF027:.*$/i, 'Test filing credentials cannot be used for official filings. Use your official IRS transmitter code.'],
-];
-
-function friendlyFilingMessage(message: string, names: ReadonlyMap<string, string>): string {
-  for (const [pattern, replacement] of FILING_MESSAGES) {
-    if (pattern.test(message)) return replacement;
-  }
-  let out = message;
-  for (const [id, name] of names) {
-    if (/^(?:payer|recipient|form)-[0-9a-f-]{36}$/.test(id)) out = out.split(id).join(name);
-  }
-  return out.replace(/All preflight checks passed/gi, 'All filing checks passed');
-}
-
-function renderPreflightList(report: PreflightReport, store: EformsStore): string {
-  const issues = [...report.blockers, ...report.warnings];
-  if (issues.length === 0) {
-    return '<p class="ok">All filing checks passed. Ready to export your tax forms.</p>';
-  }
-  const names = displayNames(store);
-  return '<ul>' + issues.map((i) => {
-    const message = i.code === 'NO_ACTIVE_FORMS'
-      ? i.message.replace(/iris/gi, '1099').replace(/efw2/gi, 'W-2')
-      : friendlyFilingMessage(i.message, names);
-    const label = i.entityId && i.entityId !== 'batch' ? (names.get(i.entityId) ?? i.entityId) : '';
-    const subject = label ? escapeHtml(label) + ': ' : '';
-    return '<li class="' + (i.severity === 'blocker' ? 'err' : 'warn') + '">' + subject + escapeHtml(message) + '</li>';
-  }).join('') + '</ul>';
 }
 
 function renderCards(store: EformsStore): string {

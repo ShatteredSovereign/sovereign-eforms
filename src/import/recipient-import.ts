@@ -1,14 +1,17 @@
 /** User-friendly, all-or-nothing recipient import built on the existing CSV importer. */
 import { randomUUID } from 'node:crypto';
-import { EformsError, encodeCsv, parseMoneyToCents, type TaxYear } from '../core/index.ts';
+import { EformsError, encodeCsv, type TaxYear } from '../core/index.ts';
 import { normalizeTinDigits, upsertPayer, type EformsStore, type FilingRecord, type UpsertPayerInput } from '../domain/index.ts';
 import { importFormsCsv, type CsvImportSummary } from './csv-import.ts';
-import { readRecipientRows, value, RECIPIENT_COLUMNS, type RecipientRow } from './recipient-columns.ts';
+import { readRecipientRows, value, type RecipientRow } from './recipient-columns.ts';
+import { normalized, problem } from './recipient-normalize.ts';
 
+/** Existing payer or the details of a new payer. */
 export type ImportPayer =
   | { readonly existingId: string }
   | { readonly create: UpsertPayerInput };
 
+/** Spreadsheet contents and the payer and tax year chosen for import. */
 export interface RecipientImportInput {
   readonly csv: string;
   readonly payer: ImportPayer;
@@ -24,32 +27,6 @@ interface Context {
   readonly existingForms: Set<string>;
 }
 
-const W9: ReadonlyMap<string, string> = new Map([
-  ['', 'pending'], ['pending', 'pending'], ['verified', 'verified'], ['received', 'verified'],
-  ['missing', 'missing'], ['mismatch', 'tin_mismatch'], ['tin_mismatch', 'tin_mismatch'],
-]);
-
-function problem(message: string): never {
-  throw new EformsError('INVALID_INPUT', message);
-}
-
-function tinType(row: RecipientRow): string {
-  const explicit = value(row, 'tin_type').toUpperCase();
-  if (explicit) return explicit;
-  const tin = value(row, 'tin');
-  if (/^\d{2}-\d{7}$/.test(tin)) return 'EIN';
-  if (/^\d{3}-\d{2}-\d{4}$/.test(tin)) return tin.startsWith('9') ? 'ITIN' : 'SSN';
-  return problem('Enter SSN, EIN, or ITIN in the Tax ID type column.');
-}
-
-function inferredForm(row: RecipientRow): string {
-  const amount = value(row, 'amount');
-  const wages = value(row, 'wages');
-  if (amount && wages) problem('Fill in either Contractor payment or Wages, or specify the Form type.');
-  if (amount) return '1099-NEC';
-  return wages ? 'W-2' : '';
-}
-
 function recipientKey(client: string | undefined, type: string, tin: string): string {
   return JSON.stringify([client ?? '', type, normalizeTinDigits(tin)]);
 }
@@ -57,31 +34,6 @@ function recipientKey(client: string | undefined, type: string, tin: string): st
 function formKey(f: FilingRecord): string {
   const payload = Object.entries(f.payload).sort(([a], [b]) => a.localeCompare(b));
   return JSON.stringify([f.payerId, f.recipientId, f.taxYear, payload]);
-}
-
-function formType(row: RecipientRow): string {
-  const raw = value(row, 'form_type').toUpperCase() || inferredForm(row);
-  const form = raw === 'W2' ? 'W-2' : raw;
-  if (form && !['1099-NEC', 'W-2'].includes(form)) problem('Form type must be 1099-NEC or W-2.');
-  if (!form && value(row, 'form_id')) problem('A form reference needs a matching form type.');
-  return form;
-}
-
-function normalized(row: RecipientRow): RecipientRow {
-  for (const key of ['legal_name', 'tin', 'street', 'city', 'state', 'zip']) {
-    if (!value(row, key)) problem('Fill in ' + (RECIPIENT_COLUMNS.get(key) ?? '') + '.');
-  }
-  const out = new Map(row);
-  out.set('tin_type', tinType(row));
-  out.set('state', value(row, 'state').toUpperCase());
-  const w9 = W9.get(value(row, 'w9_status').toLowerCase());
-  if (w9 === undefined) return problem('Enter Verified, Pending, Missing, or Mismatch in the W-9 status column.');
-  out.set('w9_status', w9);
-  out.set('form_type', formType(row));
-  for (const key of ['amount', 'wages', 'fed_tax']) {
-    if (value(row, key)) parseMoneyToCents(value(row, key));
-  }
-  return out;
 }
 
 function assignIds(ctx: Context, row: RecipientRow): void {
@@ -108,6 +60,15 @@ function friendlyError(err: unknown, row: number): EformsError {
   return new EformsError(err.code, 'Spreadsheet row ' + String(row) + ': ' + message + ' Nothing was imported.');
 }
 
+function trackForm(ctx: Context, form: FilingRecord | undefined, generated: boolean): void {
+  if (form === undefined) return;
+  const key = formKey(form);
+  if (generated && ctx.existingForms.has(key)) {
+    problem('A form for this recipient with the same amounts has already been imported.');
+  }
+  ctx.existingForms.add(key);
+}
+
 function importRow(ctx: Context, source: RecipientRow, index: number): number {
   try {
     const row = normalized(source);
@@ -116,11 +77,7 @@ function importRow(ctx: Context, source: RecipientRow, index: number): number {
     const keys = [...row.keys()];
     const before = ctx.store.forms.length;
     const summary = importFormsCsv(ctx.store, ctx.payerId, ctx.taxYear, encodeCsv([keys, keys.map((k) => value(row, k))]));
-    const form = ctx.store.forms[before];
-    if (generated && form !== undefined && ctx.existingForms.has(formKey(form))) {
-      problem('A form for this recipient with the same amounts has already been imported.');
-    }
-    if (form !== undefined) ctx.existingForms.add(formKey(form));
+    trackForm(ctx, ctx.store.forms[before], generated);
     return summary.formsImported;
   } catch (err) {
     throw friendlyError(err, index + 2);

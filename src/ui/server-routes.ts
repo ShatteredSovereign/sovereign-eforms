@@ -1,7 +1,7 @@
-import { RECIPIENT_TEMPLATE } from './recipient-import-panel.ts';
 /**
  * Loopback GET route helpers for the Sovereign eForms dashboard.
  */
+import { RECIPIENT_TEMPLATE } from './recipient-import-panel.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { TaxYear, VaultKeyOptions } from '../core/index.ts';
 import { loadStore, maskTin, runPreflight, verifyAuditChain, type EformsStore } from '../domain/index.ts';
