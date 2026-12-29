@@ -59,7 +59,7 @@ export function renderCalibrationPanel(store: EformsStore): string {
     `<label>Form<br><select id="cal-form">${options}</select></label>`,
     `<label>X offset (mm)<br><input id="cal-x" type="number" step="0.1" min="-${MAX_OFFSET_MM}" max="${MAX_OFFSET_MM}" value="0" /></label>`,
     `<label>Y offset (mm)<br><input id="cal-y" type="number" step="0.1" min="-${MAX_OFFSET_MM}" max="${MAX_OFFSET_MM}" value="0" /></label>`,
-    '<label>&nbsp;<br><button id="cal-open" type="button" class="btn-accent">Open Calibrated Copy</button></label>',
+    '<label><button id="cal-open" type="button" class="btn-accent">Open Calibrated Copy</button></label>',
     '</div>',
     '<p class="hint">Positive X shifts right, positive Y shifts down. Offsets are clamped to ±50 mm and non-numeric values fall back to 0. Recipient TINs stay masked unless <span class="mono">unmask=1</span> is requested explicitly.</p>',
     '</section>',
