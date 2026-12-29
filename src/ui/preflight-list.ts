@@ -13,8 +13,12 @@ function displayNames(store: EformsStore): ReadonlyMap<string, string> {
 }
 
 const FILING_MESSAGES: readonly (readonly [RegExp, string])[] = [
-  [/Valid 5-character IRS TCC is required for 1099\/1098 transmission/i, 'A five-character IRS transmitter code is required before sending 1099 or 1098 forms to the IRS.'],
-  [/IRS SMEF027:.*$/i, 'Test filing credentials cannot be used for official filings. Use your official IRS transmitter code.'],
+  [/^W-9 status is .*backup withholding applies$/i, 'The recipient W-9 has not been verified. Backup withholding of 24% applies.'],
+  [/^IRIS\/EFW2 filing currently requires a US mailing address$/i, 'Electronic filing currently requires a US mailing address.'],
+  [/^Referenced payer missing$/i, 'The payer for this form could not be found.'],
+  [/^Referenced recipient missing$/i, 'The recipient for this form could not be found.'],
+  [/Valid 5-character IRS (?:IRIS )?TCC is required for 1099\/1098 transmission/i, 'A five-character IRS transmitter code is required before sending 1099 or 1098 forms to the IRS.'],
+  [/IRS SME?F027:.*$/i, 'Test filing credentials cannot be used for official filings. Use your official IRS transmitter code.'],
 ];
 
 function friendlyFilingMessage(message: string, names: ReadonlyMap<string, string>): string {

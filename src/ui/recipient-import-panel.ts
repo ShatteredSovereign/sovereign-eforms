@@ -17,8 +17,11 @@ function payerFields(store: EformsStore): string {
   return '<label>Payer or employer<select id="ri-payer">' + options + '<option value="">Add a new payer</option></select></label>';
 }
 
+/** Filing years supported by the recipient import form. */
+const SUPPORTED_YEARS = [2026, 2025];
+
 function yearField(store: EformsStore): string {
-  return '<label>Tax year<select id="ri-year">' + [2026, 2025].map((y) =>
+  return '<label>Tax year<select id="ri-year">' + SUPPORTED_YEARS.map((y) =>
     '<option value="' + String(y) + '"' + (store.settings.taxYear === y ? ' selected' : '') + '>' + String(y) + '</option>',
   ).join('') + '</select></label>';
 }

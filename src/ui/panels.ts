@@ -5,6 +5,10 @@
 import type { EformsStore } from '../domain/index.ts';
 import { escapeHtml } from './brand.ts';
 import { renderRecipientImport } from './recipient-import-panel.ts';
+import { RECIPIENT_IMPORT_SCRIPT } from './recipient-import-client.ts';
+import { renderPreflightList } from './preflight-list.ts';
+
+export { RECIPIENT_IMPORT_SCRIPT, renderPreflightList };
 
 const MAX_FORM_ROWS = 50;
 const MAX_OFFSET_MM = 50;

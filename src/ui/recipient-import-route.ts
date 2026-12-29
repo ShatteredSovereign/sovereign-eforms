@@ -8,6 +8,9 @@ import { csrfFromRequest, csrfTokensMatch, isSameOriginRequest } from './csrf.ts
 import type { ServerState } from './server-routes.ts';
 
 const SUPPORTED_TAX_YEARS: readonly number[] = [2025, 2026];
+const HTTP_OK = 200;
+const HTTP_BAD_REQUEST = 400;
+const HTTP_FORBIDDEN = 403;
 const MAX_BYTES = 2 * 1024 * 1024;
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -114,15 +117,15 @@ export async function handleRecipientImport(req: IncomingMessage, res: ServerRes
   try {
     if (!permitted(req, state)) {
       req.resume();
-      respond(res, 403, { error: 'Your session could not be confirmed. Reopen this module and try again.' });
+      respond(res, HTTP_FORBIDDEN, { error: 'Your session could not be confirmed. Reopen this module and try again.' });
       return;
     }
     const raw = await readBody(req);
-    respond(res, 200, persist(state, parseInput(raw)));
+    respond(res, HTTP_OK, persist(state, parseInput(raw)));
   } catch (err) {
     const message = err instanceof EformsError && /^(The |Choose |Column |Spreadsheet row |This |Import up to |Check the |Complete )/.test(err.message)
       ? err.message
       : 'The import could not be completed. Close and reopen this module, then try again.';
-    respond(res, 400, { error: message });
+    respond(res, HTTP_BAD_REQUEST, { error: message });
   }
 }

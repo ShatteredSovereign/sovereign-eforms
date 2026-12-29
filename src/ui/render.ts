@@ -11,12 +11,10 @@ import {
   type EformsStore,
 } from '../domain/index.ts';
 import { escapeHtml } from './brand.ts';
-import { renderPreflightList } from './preflight-list.ts';
 import { THEME_BOOT_SCRIPT, renderClientScript } from './client-script.ts';
 import { ENTITY_PROFILE_SCRIPT, renderEntityProfilePanel } from './entity-profile-panel.ts';
 import { LICENSE_CLIENT_SCRIPT, renderLicensePanelHtml, type DashboardLicenseView } from './license-panel.ts';
-import { RECIPIENT_IMPORT_SCRIPT } from './recipient-import-client.ts';
-import { CALIBRATION_SCRIPT, renderBatchFormsPanel, renderCalibrationPanel } from './panels.ts';
+import { CALIBRATION_SCRIPT, RECIPIENT_IMPORT_SCRIPT, renderBatchFormsPanel, renderCalibrationPanel, renderPreflightList } from './panels.ts';
 import { TUTORIAL_STORAGE_KEY, renderOverlays, renderTopbar } from './shell-chrome.ts';
 import { renderStylesheet } from './styles.ts';
 
