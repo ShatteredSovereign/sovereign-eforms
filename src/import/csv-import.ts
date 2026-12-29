@@ -14,6 +14,7 @@ import {
   type TinType,
   type W9Status,
 } from '../domain/index.ts';
+import { buildMiscPayload } from './csv-misc.ts';
 import { buildW2Payload, cell, optionalMoney, requireCell, requiredMoney } from './csv-w2.ts';
 
 /** Summary returned after CSV import. */
@@ -73,7 +74,8 @@ function buildNecPayload(row: readonly string[], idx: ReadonlyMap<string, number
 function payloadFor(formType: FormPayload['formType'], row: readonly string[], idx: ReadonlyMap<string, number>): FormPayload {
   if (formType === 'W-2') return buildW2Payload(row, idx);
   if (formType === '1099-NEC') return buildNecPayload(row, idx);
-  fail('UNSUPPORTED_FORM_TYPE', `CSV import supports 1099-NEC and W-2 only, got ${formType}`);
+  if (formType === '1099-MISC') return buildMiscPayload(row, idx);
+  fail('UNSUPPORTED_FORM_TYPE', `CSV import supports 1099-NEC, 1099-MISC, and W-2 only, got ${formType}`);
 }
 
 function importSingleRow(
