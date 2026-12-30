@@ -27,31 +27,29 @@ function yearField(store: EformsStore): string {
 }
 
 const STYLE = [
-  '#ri-dialog{box-sizing:border-box;width:min(680px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--bg-surface);color:var(--ink);border:1px solid var(--border-strong);border-radius:12px;padding:22px;color-scheme:dark}',
+  '#ri-dialog{box-sizing:border-box;width:min(680px,calc(100vw - 32px));max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow:hidden;background:var(--bg-surface);color:var(--ink);border:1px solid var(--border-strong);border-radius:12px;padding:0;color-scheme:dark}',
+  '#ri-dialog[open]{display:flex;flex-direction:column}',
   '[data-theme="light"] #ri-dialog{color-scheme:light}',
   '#ri-dialog::backdrop{background:rgba(3,10,22,.72)}',
+  '#ri-form{display:flex;flex-direction:column;min-height:0;max-height:inherit;overflow:hidden}',
+  '#ri-dialog .ri-body{overflow:auto;flex:1 1 auto;min-height:0;padding:22px 22px 8px}',
   '#ri-dialog fieldset{border:1px solid var(--border);border-radius:8px;margin:14px 0;padding:12px}',
   '#ri-dialog [hidden]{display:none!important}',
-  '#ri-dialog .ri-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}',
-  '#ri-dialog label{display:flex;flex-direction:column;gap:5px;font-size:.85rem}',
+  '#ri-dialog .ri-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:14px 0;align-items:start}',
+  '#ri-dialog label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;min-width:0}',
   '#ri-dialog input:not([type=file]),#ri-dialog select{box-sizing:border-box;width:100%;padding:8px;background:var(--bg-subtle);color:var(--ink);border:1px solid var(--border);border-radius:6px;font:inherit}',
   '#ri-drop{border:1px dashed var(--accent,#d4af37);border-radius:8px;padding:20px;text-align:center;margin:16px 0}',
   '#ri-drop.ri-hot{background:var(--bg-subtle)}',
   '#ri-drop p{margin:0 0 10px}',
   '#ri-file{display:none}',
-  '#ri-dialog .ri-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}',
+  '#ri-dialog .ri-actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex:0 0 auto;margin:0;padding:12px 22px 16px;border-top:1px solid var(--border);background:var(--bg-surface)}',
   '.ri-toolbar{margin:12px 0}',
-  '#ri-dialog .ri-actions{position:sticky;bottom:-22px;background:var(--bg-surface);padding:12px 0 4px;z-index:1}',
   '@media(max-width:560px){#ri-dialog .ri-grid{grid-template-columns:1fr}}',
 ].join('');
 
-/** Render the import button and dialog beside the batch of forms. */
-export function renderRecipientImport(store: EformsStore): string {
-  const none = store.payers.length === 0;
+function importBody(store: EformsStore, none: boolean): string {
   return [
-    '<style>' + STYLE + '</style>',
-    '<div class="ri-toolbar"><button type="button" id="ri-open" class="btn-accent">Import recipients</button></div>',
-    '<dialog id="ri-dialog" aria-labelledby="ri-title"><form id="ri-form">',
+    '<div class="ri-body">',
     '<h2 id="ri-title">Import recipients</h2>',
     '<div class="ri-grid">', payerFields(store), yearField(store), '</div>',
     '<fieldset id="ri-new-payer"' + (none ? '' : ' hidden disabled') + '><legend>New payer or employer</legend><div class="ri-grid">',
@@ -65,6 +63,18 @@ export function renderRecipientImport(store: EformsStore): string {
     '<p class="hint">Each recipient needs a legal name, tax ID, tax ID type, street, city, state, and ZIP code. Add a contractor payment to create a 1099-NEC, or wages to create a W-2. Leave both blank to add recipients only.</p>',
     '<p><a href="/api/recipients/template" download="Recipient import template.csv">Download blank template</a></p>',
     '<p id="ri-status" role="status" aria-live="polite"></p>',
+    '</div>',
+  ].join('');
+}
+
+/** Render the import button and dialog beside the batch of forms. */
+export function renderRecipientImport(store: EformsStore): string {
+  const none = store.payers.length === 0;
+  return [
+    '<style>' + STYLE + '</style>',
+    '<div class="ri-toolbar"><button type="button" id="ri-open" class="btn-accent">Import recipients</button></div>',
+    '<dialog id="ri-dialog" aria-labelledby="ri-title"><form id="ri-form">',
+    importBody(store, none),
     '<div class="ri-actions"><button type="button" id="ri-cancel">Cancel</button><button type="submit" id="ri-submit" class="btn-accent" disabled>Import</button></div>',
     '</form></dialog>',
   ].join('');
