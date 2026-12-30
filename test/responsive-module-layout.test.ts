@@ -42,6 +42,9 @@ describe('dialog actions stay reachable', () => {
     assert.match(html, /#ri-dialog \.ri-body\{overflow:auto;flex:1 1 auto;min-height:0/);
     assert.match(html, /#ri-dialog \.ri-actions\{[^}]*flex:0 0 auto/);
     assert.match(html, /grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
+    assert.match(html, /#ri-dialog \.ri-grid\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\);column-gap:12px/);
+    assert.match(html, /#ri-dialog fieldset\{[^}]*padding:10px 0 12px/);
+    assert.match(html, /outline:1px solid var\(--border\)/);
     assert.match(html, /max-height:calc\(100dvh - 48px\)/);
     assert.equal(html.includes('position:sticky'), false);
     assert.equal(html.includes('bottom:-22px'), false);
@@ -67,5 +70,12 @@ describe('dialog actions stay reachable', () => {
     assert.match(rule(css, '.tour-card'), /max-height:calc\(100dvh - 40px\)/);
     assert.match(rule(css, '.tour-actions'), /flex:0 0 auto/);
     assert.equal(rule(css, '.tour-card[hidden]'), 'display:none;');
+  });
+
+  it('keeps calibration, business-profile, and license fields on shared edges', () => {
+    const css = renderStylesheet();
+    assert.match(css, /#calibration \.row input,#calibration \.row select\{[^}]*height:34px/);
+    assert.match(css, /#calibration \.row>label:last-child button\{[^}]*height:34px/);
+    assert.match(rule(css, '#license-key'), /max-width:none/);
   });
 });

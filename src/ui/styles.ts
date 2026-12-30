@@ -56,10 +56,10 @@ const BASE_CSS = [
   '#entity-profile .row,#calibration .row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:12px 0;}',
   '#entity-profile .row>label,#calibration .row>label{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;flex:1 1 160px;min-width:0;margin:0;}',
   '#entity-profile .row>label br,#calibration .row>label br{display:none;}',
-  '#entity-profile .row input,#entity-profile .row select,#calibration .row input,#calibration .row select{width:100%;min-width:0;max-width:100%;background:var(--bg-canvas);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:.86rem;font-family:inherit;}',
+  '#entity-profile .row input,#entity-profile .row select,#calibration .row input,#calibration .row select{width:100%;min-width:0;max-width:100%;height:34px;background:var(--bg-canvas);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:.86rem;font-family:inherit;}',
   '#entity-profile .row>label:last-child,#calibration .row>label:last-child{flex:0 0 auto;}',
-  '#entity-profile .row>label:last-child button,#calibration .row>label:last-child button{font-size:.78rem;white-space:nowrap;}',
-  '#license-key{width:100%;max-width:640px;background:var(--bg-canvas);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:9px 11px;font-size:.9rem;font-family:inherit;margin-top:6px;}',
+  '#entity-profile .row>label:last-child button,#calibration .row>label:last-child button{font-size:.78rem;white-space:nowrap;height:34px;}',
+  '#license-key{width:100%;max-width:none;background:var(--bg-canvas);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:9px 11px;font-size:.9rem;font-family:inherit;margin-top:6px;}',
   '.grid .card{margin-bottom:0;}',
 ].join('\n');
 

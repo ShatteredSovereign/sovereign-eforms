@@ -21,6 +21,7 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 ### Bug fixes
 
 - Recipient import, Quick Jump, and tutorial dialogs keep Cancel/Import and other actions inside the visible window at 1024x768 and smaller sizes. The import form body scrolls independently so the two-column payer fields stay aligned.
+- Import-dialog fields share one pair of column tracks, including the new-payer box. Calibration, business-profile, and license controls use the same control height and full content width.
 - `sovereign.entity-profile.v1` import now accepts both canonical structured addresses (`line1`/`postalCode`, with `street`/`zip` aliases) and single-line US strings such as `128 Oliver St, Lake Charles, LA 70607`. Incomplete addresses fail with `ADDRESS_INVALID: expected street, city, 2-letter state, and 5-digit ZIP`.
 - `sef export-iris` accepts `--tcc`, auto-fills transmitter phone from `contact.phone` / `phone` on the entity profile, and names every missing `--tcc`, `--phone`, or `--test` flag in one message.
 - Canonical `sovereign.entity-profile.v1` files from `sovereign-accounting` (`taxIds.ein`, nested `address`, `contact.phone` / `contact.email`) now load as payer EIN, name, address, and contact details. Flat legacy payer JSON (`ein`, `name`, `street`, `zip`) remains accepted.
